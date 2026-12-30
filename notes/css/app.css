@@ -1,0 +1,351 @@
+/* ===== Sidebar 課程樹 ===== */
+.tree-category {
+  cursor: pointer;
+  padding: 3px 12px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+}
+.tree-category:hover { background: var(--vsc-list-hover); }
+.tree-category .arrow { width: 12px; font-size: 10px; color: var(--vsc-fg-dim); }
+.tree-category .cat-count { margin-left: auto; font-size: 11px; color: var(--vsc-fg-dim); }
+
+.tree-items { display: block; }
+.tree-items.collapsed { display: none; }
+
+.tree-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 30px;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.tree-item:hover { background: var(--vsc-list-hover); }
+.tree-item.active { background: var(--vsc-list-active); }
+.tree-item .file-icon { color: #ce9178; font-size: 11px; flex-shrink: 0; }
+.tab .file-icon { color: #ce9178; font-size: 9px; vertical-align: middle; }
+.tree-item .file-name { font-family: var(--font-code); font-size: 12px; flex-shrink: 0; }
+.tree-item .file-title {
+  color: var(--vsc-fg-dim);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tree-item .done-mark { margin-left: auto; color: var(--vsc-green); flex-shrink: 0; }
+.tree-item.unavailable { opacity: 0.4; cursor: default; }
+
+/* ===== Tab ===== */
+.tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  background: var(--vsc-tab-active-bg);
+  border-right: 1px solid var(--vsc-border);
+  border-top: 1px solid var(--vsc-accent);
+  font-size: 13px;
+  font-family: var(--font-code);
+}
+.tab .tab-close { color: var(--vsc-fg-dim); font-size: 14px; }
+
+/* ===== 課程內容 ===== */
+.lesson-header { margin-bottom: 20px; }
+.lesson-header h1 {
+  font-size: 22px;
+  font-weight: 600;
+  color: #a8a8a8;
+  margin-bottom: 6px;
+}
+.lesson-header .lesson-goal {
+  color: var(--vsc-fg-dim);
+  font-size: 13px;
+  border-left: 3px solid var(--vsc-accent);
+  padding-left: 10px;
+}
+
+:root {
+  /* 錯誤訊號色刻意壓暗:相對 var(--vsc-red) 對 #232323 的 7.6:1,
+     這個值只有 4.5:1,剛好踩在 WCAG AA 門檻,不要再調亮。 */
+  --answer-red: #d16969;
+}
+
+/* ===== 題目卡 =====
+   文字亮度刻意壓低:題幹 #a8a8a8、內文 #989898、程式碼基底 #a0a0a0,
+   對卡片底色 #232323 的對比落在 5~6.6:1(WCAG AA 門檻是 4.5:1)。
+   坐在螢幕前讀很清楚,退開幾步就融進背景。要改亮之前先想想這件事。
+   作答對錯的綠/紅與詳解標題不在此列——那些是要一眼看到的訊號。 */
+.question-card {
+  background: #232323;
+  border: 1px solid var(--vsc-border);
+  border-radius: 4px;
+  padding: 16px 20px;
+  margin-bottom: 20px;
+}
+.question-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: #a8a8a8;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+.question-title .q-no { color: var(--vsc-accent); margin-right: 6px; }
+
+pre.code-block {
+  background: var(--vsc-code-bg);
+  border: 1px solid var(--vsc-code-border);
+  border-radius: 3px;
+  padding: 8px 0;
+  overflow-x: auto;
+  margin: 8px 0 12px;
+}
+/* highlight.js 主題的基底字色是 #dcdcdc,太亮;語法上色維持原樣,
+ * 只把「沒有 token 顏色」的那些字降下來(vendor 檔不動,所以用覆寫) */
+.hljs,
+.hljs-title,
+.hljs-function,
+.hljs-params,
+.hljs-subst,
+.hljs-formula { color: #a0a0a0; }
+
+pre.code-block code {
+  display: block;
+  font-family: var(--font-code);
+  font-size: 13px;
+  line-height: 1.6;
+  background: transparent;
+  padding: 0;
+}
+
+/* ---- 編輯器行(行號 / 縮排線 / 整行 hover)---- */
+.code-line {
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  min-height: 1.6em; /* 空白行也保持行高 */
+}
+.code-line:hover { background: #2a2a2a; } /* VS Code 當前行高亮 */
+
+.line-no {
+  position: sticky; /* 長行橫向捲動時行號固定 */
+  left: 0;
+  z-index: 1;
+  flex-shrink: 0;
+  text-align: right;
+  padding: 0 14px 0 12px;
+  color: #858585;
+  background: var(--vsc-code-bg);
+  user-select: none; /* 選取複製程式碼時不會夾帶行號 */
+}
+.code-line:hover .line-no { color: #a6a6a6; background: #2a2a2a; }
+
+.line-content {
+  position: relative; /* 縮排線的定位基準 */
+  flex: 1;
+  white-space: pre;
+  padding-right: 16px;
+}
+.ig { /* indent guide:縮排線 */
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #404040;
+  pointer-events: none;
+}
+
+/* 選項 */
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--vsc-border);
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: border-color 0.1s, background 0.1s;
+}
+.option:hover { background: var(--vsc-list-hover); border-color: var(--vsc-fg-dim); }
+.option .option-label {
+  font-family: var(--font-code);
+  color: var(--vsc-fg-dim);
+  padding-top: 2px;
+  flex-shrink: 0;
+}
+.option .option-body { flex: 1; min-width: 0; }
+.option .option-body pre.code-block { margin: 0; border: none; padding: 4px 0; }
+.option .option-text { line-height: 1.6; padding-top: 2px; white-space: pre-wrap; color: #a0a0a0; }
+
+/* 答對的選項整段轉綠(含程式碼型選項),蓋掉語法上色是刻意的——
+   答案本身就是訊號,不需要再看 token 顏色。掛在 .line-content 而不是
+   .hljs,是為了避開行號:code.hljs 包住整個區塊,行號 .line-no 也在裡面,
+   一起轉綠會讓 gutter 跟著發亮。權重壓過 vendor 主題(最多兩層 class)。 */
+.option.correct .option-text,
+.option.correct .line-content,
+.option.correct .line-content * { color: var(--vsc-green); }
+.option.correct .option-label { color: var(--vsc-green); }
+
+/* 答錯的選項不再整格變色(外框回到 .option 的中性色),改用 VS Code
+   error squiggle 風格的紅色波浪底線。同樣掛在 .line-content:底線由祖先
+   畫出,子元素關不掉,掛在 .option-body 會連行號一起畫進去。
+   底線會繼承到 hljs 的 span,用 text-decoration-color 釘住紅色。 */
+.option.wrong .option-text,
+.option.wrong .line-content {
+  text-decoration: underline wavy;
+  text-decoration-color: #f14c4c;
+  text-underline-offset: 3px;
+  text-decoration-skip-ink: none;
+}
+.option.wrong .option-label { color: var(--answer-red); }
+
+.question-card.answered .option { cursor: default; }
+.question-card.answered .option:hover { background: transparent; }
+
+.answer-feedback { font-size: 13px; margin: 4px 0 8px; font-weight: 600; }
+.answer-feedback.ok { color: var(--vsc-green); }
+.answer-feedback.ng { color: var(--answer-red); }
+
+/* 詳解 */
+.explanation {
+  display: none;
+  border-top: 1px dashed var(--vsc-border);
+  margin-top: 10px;
+  padding-top: 10px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.explanation.show { display: block; }
+.explanation .exp-label {
+  color: var(--vsc-yellow);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.explanation .exp-body { white-space: pre-wrap; color: #989898; }
+/* ---- 逐行說明(walkthrough):程式碼每行下方接一條說明 ---- */
+.walkthrough { margin-top: 12px; }
+.walkthrough .wt-label {
+  color: var(--vsc-green);
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.walkthrough .wt-note { white-space: pre-wrap; color: #989898; margin: 4px 0; }
+.walkthrough pre.code-block.annotated { margin: 6px 0 0; }
+
+.note-line {
+  display: flex;
+  align-items: flex-start;
+  position: sticky; /* 程式碼橫向捲動時,說明文字留在視野內 */
+  left: 0;
+  width: 100%;
+}
+.note-line .note-content {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #8697a0;
+  background: var(--vsc-code-bg); /* 蓋住捲動到底下的長程式碼 */
+  padding: 0 16px 4px 0;
+}
+
+/* C# 對照區塊改用綠色:標題、左邊那條槓與底色都跟著 --vsc-green 走,
+   底色是同一個綠的 7% 淡色,不要留藍底配綠槓。 */
+.csharp-compare {
+  margin-top: 10px;
+  background: rgba(87, 166, 74, 0.07);
+  border-left: 3px solid var(--vsc-green);
+  padding: 8px 12px;
+  border-radius: 0 3px 3px 0;
+}
+.csharp-compare .cs-label { color: var(--vsc-green); font-weight: 700; margin-bottom: 4px; }
+.csharp-compare .cs-body { white-space: pre-wrap; color: #989898; line-height: 1.8; }
+
+/* ===== 課前導讀(primer,選填;只有進階類課程有)=====
+   底色與題目卡相同(#232323),內文沿用詳解的 #989898(5.5:1),
+   標籤跟 Explanation 一樣用黃色訊號。規範見 AUTHORING.md §1.1 與 §8。 */
+.lesson-primer {
+  background: #232323;
+  border: 1px solid var(--vsc-border);
+  border-left: 3px solid var(--vsc-yellow);
+  border-radius: 0 4px 4px 0;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  line-height: 1.8;
+}
+.lesson-primer .primer-label { color: var(--vsc-yellow); font-weight: 700; margin-bottom: 4px; }
+.lesson-primer .primer-intro,
+.lesson-primer .primer-note { white-space: pre-wrap; color: #989898; }
+.lesson-primer pre.code-block { margin: 8px 0 4px; }
+.lesson-primer .primer-note { margin-bottom: 8px; }
+
+/* ===== 課程底部 ===== */
+.lesson-footer {
+  display: flex;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--vsc-border);
+}
+.btn {
+  background: #3a3d41;
+  border: 1px solid var(--vsc-border);
+  color: var(--vsc-fg);
+  padding: 7px 16px;
+  border-radius: 3px;
+  font-size: 13px;
+  font-family: var(--font-ui);
+  cursor: pointer;
+}
+.btn:hover { background: #45494e; }
+.btn.primary { background: var(--vsc-accent); border-color: var(--vsc-accent); color: #fff; }
+.btn.primary:hover { background: #0e639c; }
+.btn.done { background: #1f6b4f; border-color: #1f6b4f; color: #fff; }
+.btn.danger { color: var(--vsc-red); }
+.btn.danger:hover { background: rgba(244, 135, 113, 0.12); border-color: var(--vsc-red); }
+
+/* ===== 歡迎頁 ===== */
+.welcome { max-width: 720px; margin: 40px auto; text-align: center; }
+.welcome .welcome-logo { font-size: 56px; margin-bottom: 16px; }
+.welcome h1 { font-size: 26px; font-weight: 300; color: #b0b0b0; margin-bottom: 8px; }
+.welcome p { color: var(--vsc-fg-dim); line-height: 1.9; margin-bottom: 20px; }
+.welcome .start-hint { font-size: 13px; }
+.welcome .kbd {
+  font-family: var(--font-code);
+  background: #3a3d41;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+
+.notice { color: var(--vsc-fg-dim); padding: 40px; text-align: center; line-height: 2; }
+
+/* ==================== RWD ==================== */
+@media (max-width: 800px) {
+  .question-card { padding: 12px 14px; }
+  .lesson-primer { padding: 10px 12px; }
+  pre.code-block { padding: 8px 10px; }
+  pre.code-block code { font-size: 12px; }
+
+  /* 手機版:編輯器外觀降級為純程式碼區塊(無行號/縮排線/整行 hover) */
+  .line-no, .ig { display: none; }
+  .code-line { width: auto; min-width: 0; }
+  .note-line { width: auto; }
+  .note-line .note-content { font-size: 12px; padding-right: 0; }
+  .code-line:hover { background: transparent; }
+  .option { padding: 8px 10px; gap: 8px; }
+  .lesson-header h1 { font-size: 18px; }
+
+  /* 底部按鈕改直排、加大觸控面積 */
+  .lesson-footer { flex-direction: column; }
+  .btn { padding: 12px 16px; width: 100%; }
+
+  .welcome { margin: 24px auto; padding: 0 8px; }
+}
