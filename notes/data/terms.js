@@ -64,7 +64,7 @@ window.AIAP_TERMS = {
   ]},
   "features": { title: "資料處理與特徵", goal: "模型只吃數字,這些方法負責把原始資料整理成能用的數字。", items: [
     ["One-Hot / Label / Target Encoding", "One-Hot(?: Encoding)?|Label Encoding|Target Encoding|獨熱編碼", "把類別變數字。One-Hot 每類一欄;Label 給編號;Target 用該類的平均答案。", "類別少、沒有大小順序用 One-Hot;類別很多時可考慮 Target Encoding。", "Label 編號會讓線性模型誤以為 3 比 1 大。Target Encoding 用到答案,只能在訓練摺內計算,否則會洩漏。"],
-    ["標準化 / 正規化", "Standardization|StandardScaler|Normalization|Feature Scaling|Z-score|標準化|正規化", "標準化變成平均 0、標準差 1;Min-Max 正規化縮到固定範圍,常見 0 到 1。", "KNN、SVM、K-means、PCA、神經網路。", "樹模型通常不需要。平均和標準差只能從訓練集計算。"],
+    ["標準化 / 正規化", "Standardization|StandardScaler|Normalization|Feature Scaling|Z-score|標準化|正規化", "標準化變成平均 0、標準差 1;Min-Max 正規化縮到固定範圍,常見 0 到 1。", "KNN、SVM、K-means、PCA、神經網路。", "樹模型通常不需要。平均、標準差、最小值、最大值都只能從訓練集計算。Min-Max 特別怕極端值:一間豪宅就會把其他房子全擠到 0 附近。"],
     ["SMOTE / 過採樣", "SMOTE|Oversampling|過採樣", "從數量少的那一類(詐欺)挑一筆,找一筆和它相似的,在兩筆中間造出新的一筆。例如金額 100 和 200 的兩筆,可能造出 150。直接複製舊資料則叫隨機過採樣。", "類別很不平衡,例如詐欺只占 1%。", "先切分,再只對訓練集做。測試集要保持真實比例,不能有造出來的資料。"],
     ["TF-IDF", "TF-IDF|IDF", "詞在這篇常出現、在其他篇少出現,分數就高。", "關鍵字搜尋、簡單的文字分類。", "它只看字面,不懂「房價」和「房屋價格」意思接近;要比語意用 Embedding。"],
     ["Embedding / Word2Vec", "Embeddings?|Word2Vec|CBOW|Skip-gram|詞向量|詞嵌入|嵌入向量", "把文字或物件變成一串數字,意思相近的會靠近。Word2Vec 像玩克漏字,例如「我 每天 喝 咖啡 提神」:CBOW 看到「我、每天、咖啡、提神」猜「喝」;Skip-gram 看到「喝」反過來猜旁邊那幾個詞。", "語意搜尋、推薦、RAG。", "Word2Vec 每個詞只有一個固定向量;BERT 的向量會隨上下文改變。"],

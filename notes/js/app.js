@@ -1,5 +1,5 @@
 /* 路由、側欄資料夾、分頁與三種內容的渲染。
- * 網址:#basic/<id>(基礎觀念) #2-3-43(考題) #map/<id>(圖解) #code/<id>(程式碼) #terms(名詞速查表) #abbr(簡稱對照表) #term/<分類>(名詞小抄) #chart/<分類>(看圖判讀) #uses(依功用找) #use/<功用> #alike(長得很像但不同) #evolves(演進路線) #evolve/<路線> #tag/<觀念>(同觀念考題) #practice(刷題)
+ * 網址:#basic/<id>(基礎觀念) #2-3-43(考題) #map/<id>(圖解) #code/<id>(程式碼) #keys(程式關鍵字) #key/<分類> #terms(名詞速查表) #abbr(簡稱對照表) #term/<分類>(名詞小抄) #chart/<分類>(看圖判讀) #uses(依功用找) #use/<功用> #alike(長得很像但不同) #evolves(演進路線) #evolve/<路線> #tag/<觀念>(同觀念考題) #practice(刷題)
  * 程式碼區塊的渲染沿用 RustLesson 樣板 quiz.js 的做法。 */
 const App = (() => {
   /* 題庫 bank.js + 解析 notes-*.js 合併成題目;questions.js 的 5 題完整版優先 */
@@ -16,7 +16,7 @@ const App = (() => {
   linkBack("basics", AIAP_BASICS, b => b.questions);
   linkBack("maps", AIAP_MAPS, m => mapQuestions(m.root));
   linkBack("codes", AIAP_CODES, c => c.questions);
-  const BASICS = AIAP_BASICS, Q = AIAP_QUESTIONS, MAPS = AIAP_MAPS, CODES = AIAP_CODES, TERMS = AIAP_TERMS, CHARTS = AIAP_CHARTS, USES = AIAP_USES, EVOLVE = AIAP_EVOLVE;
+  const BASICS = AIAP_BASICS, Q = AIAP_QUESTIONS, MAPS = AIAP_MAPS, CODES = AIAP_CODES, TERMS = AIAP_TERMS, CHARTS = AIAP_CHARTS, USES = AIAP_USES, EVOLVE = AIAP_EVOLVE, KEYS = AIAP_KEYS;
   // 名詞小抄:掃過題幹、選項、程式碼,自動找出每個詞出現在哪些考題
   const qText = Object.entries(Q).map(([id, q]) => [id, [q.context, q.stem, q.code, ...Object.values(q.options)].filter(Boolean).join("\n")]);
   const termList = Object.entries(TERMS).flatMap(([group, g]) => g.items.map(([name, pattern, what, use, mix, code]) => {
@@ -182,7 +182,7 @@ const App = (() => {
   /* ---------- 常用詞補英文 ---------- */
   const EN = new Map(AIAP_ENGLISH.map(([zh, en, not]) => [zh, { en, not: not && new RegExp(not) }]));
   const enRe = new RegExp([...EN.keys()].sort((a, b) => b.length - a.length).join("|"), "g");
-  const EN_SKIP = ".alike h2, .evo h2, .rail, q, svg, table, button, a, h1, .question-title, .context, .qtags, .exp-label, .wt-label, .source, .run-bar, .prereq";
+  const EN_SKIP = ".alike h2, .keys, .evo h2, .rail, q, svg, table, button, a, h1, .question-title, .context, .qtags, .exp-label, .wt-label, .source, .run-bar, .prereq";
   /* 每個詞在同一頁(名詞小抄是同一張卡)只補第一次;考題原文、程式碼、已經有英文的地方不補 */
   function addEnglish() {
     const walker = document.createTreeWalker($("content"), NodeFilter.SHOW_TEXT), nodes = [], seen = new Map();
@@ -353,6 +353,8 @@ const App = (() => {
   const useAlso = k => AIAP_PAPERS.flatMap(idsOf).filter(id => AIAP_USE_TAGS[id].indexOf(k) > 0);
   const alikeCard = a => `<div class="question-card chart-card alike"><h2>${esc(a.name)}</h2><p class="term-key">${esc(a.key)}</p>` +
     `<div class="cases">${a.items.map(([name, art, what, how]) => `<div class="case"><div class="case-head"><strong>${esc(name)}</strong></div>${art}<p>${esc(what)}</p><p>${esc(how)}</p></div>`).join("")}</div>` +
+    (a.table ? wrapTable(a.table) : "") +
+    (a.notes ? `<ul>${a.notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : "") +
     `<div class="qtags">${a.uses.map(useTag).join("")}</div></div>`;
   function renderUses() {
     const groups = [...new Set(Object.values(USES).map(u => u.group))];
@@ -412,6 +414,7 @@ const App = (() => {
       .concat((q.codes || []).map(c => `<a class="qtag" href="#code/${c}">程式碼:${esc(CODES[c].title)}</a>`));
     Object.entries(CHARTS).forEach(([k, g]) => g.charts.filter(c => c.questions.includes(id)).forEach(c => places.push(`<a class="qtag" href="#chart/${k}">看圖:${esc(c.name)}</a>`)));
     Object.entries(EVOLVE).forEach(([k, l]) => { const s = l.stops.filter(x => x.q.includes(id)); if (s.length) places.push(`<a class="qtag" href="#evolve/${k}">演進:${esc(s.map(x => x.n).join("、"))}</a>`); });
+    Object.entries(KEYS).forEach(([k, g]) => { const s = g.items.filter(x => x.q.includes(id)); if (s.length) places.push(`<a class="qtag" href="#key/${k}">關鍵字:${esc(s.map(x => x.n).join("、"))}</a>`); });
     if (places.length) h += section("在整體的哪裡", `<div class="qtags">${places.join("")}</div>`);
     if (q.related.length) h += section("相關考題", qTags(q.related));
     return h + `<div class="source">答案依公告試題;解析為自行整理,非官方解析。</div>`;
@@ -475,6 +478,30 @@ const App = (() => {
       c.blocks.map(b => `<div class="question-card">${walkthrough(b)}</div>`).join("") +
       `<div class="question-card"><details class="think"><summary>想一想:${esc(c.think.q)}</summary><p>${esc(c.think.a)}</p></details></div>` +
       `<div class="question-card">${section("考過的題目", qTags(c.questions))}</div>`;
+    addEnglish();
+  }
+
+  /* ---------- 程式關鍵字 ---------- */
+  const wrapTable = t => `<div class="tbl wrap"><table><thead><tr>${t.head.map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  const keyChips = see => `<div class="keys">${see.map(x => `<code>${esc(x)}</code>`).join("")}</div>`;
+  const keyQs = Object.values(KEYS).flatMap(g => g.items.flatMap(i => i.q));
+  function renderKeys() {
+    const S = AIAP_KEYS_START;
+    $("content").innerHTML = `<div class="lesson-header"><h1>程式關鍵字</h1><div class="lesson-goal">不用會寫程式。看到關鍵字,認得出它在做什麼就夠了。整理自題庫中和程式有關的 ${new Set(keyQs).size} 題,包含圖片裡的程式。</div></div>` +
+      `<div class="question-card">${section("看到程式,照這四步讀", `<ol class="steps">${S.steps.map(([h, t]) => `<li><b>${esc(h)}</b>${esc(t)}</li>`).join("")}</ol>`)}</div>` +
+      `<div class="question-card">${section("看開頭,認套件", wrapTable(S.libs))}</div>` +
+      `<div class="question-card">${section("同一件事,兩家寫法", wrapTable(S.same))}</div>` +
+      `<div class="question-card">${section("看到這個字 → 它在做什麼", Object.entries(KEYS).map(([k, g]) => `<h3 class="key-group"><a href="#key/${k}">${esc(g.title)}</a></h3>` + g.items.map(i => `<div class="key-row">${keyChips(i.see)}<span>${esc(i.n)}</span></div>`).join("")).join(""))}</div>` +
+      `<div class="question-card">${section("練習:這段在做什麼?", S.quiz.map(([c, a]) => plainCode(c) + `<details class="think"><summary>看答案</summary><p>${esc(a)}</p></details>`).join(""))}</div>`;
+    addEnglish();
+  }
+  function renderKey(id) {
+    const g = KEYS[id];
+    $("content").innerHTML = `<div class="lesson-header"><h1>${esc(g.title)}</h1><div class="lesson-goal">${esc(g.goal)}標「考過」的是題庫出現過的寫法,其他是同一件事的常見寫法。</div></div>` +
+      g.items.map(i => `<div class="question-card chart-card"><h2>${esc(i.n)}</h2><p><b>看到這些字</b></p>${keyChips(i.see)}<p class="term-key">${esc(i.say)}</p>` +
+        i.ways.map(([lib, code, seen]) => `<div class="way"><div class="wt-label">${esc(lib)}${seen ? `<span class="seen">考過</span>` : ""}</div>${plainCode(code)}</div>`).join("") +
+        `<p><b>小例子</b></p>${steps4(i.flow)}<p><b>常考陷阱</b>${esc(i.trap)}</p>` +
+        `<details class="think"><summary>相關考題 ${i.q.length} 題,做過 ${i.q.filter(q => answers[q]).length} 題</summary>${qTags(i.q)}</details></div>`).join("");
     addEnglish();
   }
 
@@ -548,6 +575,7 @@ const App = (() => {
       card("#chart/start", "看圖判讀/", "各種圖表的正常、異常長相,代表什麼、怎麼調") +
       card("#2-3-43", "考題檢討/", "先作答,再看線索與每個選項的解析") +
       card("#map/model-diagnosis", "情境圖解/", "從遇到的問題一路走到做法和考題") +
+      card("#keys", "程式關鍵字/", "看到 mean、std 就知道是標準化;NumPy、Keras、PyTorch 寫法對照") +
       card("#code/train-loop", "程式碼拆解/", "逐行看用途、形狀,以及拿掉會怎樣") + `</div></div>`;
   }
 
@@ -609,6 +637,7 @@ const App = (() => {
       folder("chart", "看圖判讀", 0, Object.values(CHARTS).reduce((n, g) => n + g.charts.length, 0), Object.keys(CHARTS).map(k => file("chart/" + k, "flow", CHARTS[k].title, 0, active)).join("")) +
       folder("exam", "考題檢討", 0, Object.keys(Q).length, exams) +
       folder("map", "情境圖解", 0, Object.keys(MAPS).length, Object.keys(MAPS).map(k => file("map/" + k, "flow", MAPS[k].title, 0, active)).join("")) +
+      folder("key", "程式關鍵字", 0, Object.values(KEYS).reduce((n, g) => n + g.items.length, 0), file("keys", "py", "總覽與對照", 0, active) + Object.keys(KEYS).map(k => file("key/" + k, "py", KEYS[k].title, 0, active)).join("")) +
       folder("code", "程式碼拆解", 0, Object.keys(CODES).length, Object.keys(CODES).map(k => file("code/" + k, "py", CODES[k].title, 0, active)).join(""));
     document.querySelectorAll("[data-folder]").forEach(b => {
       b.onclick = () => { const k = b.dataset.folder; closed.has(k) ? closed.delete(k) : closed.add(k); renderSidebar(active); };
@@ -709,6 +738,8 @@ const App = (() => {
     else if (kind === "term" && Object.hasOwn(TERMS, rest)) view = { ext: "md", name: `${rest}.md`, path: ["名詞小抄", TERMS[rest].title], draw: () => renderTerms(rest) };
     else if (kind === "chart" && Object.hasOwn(CHARTS, rest)) view = { ext: "flow", name: `${rest}.chart`, path: ["看圖判讀", CHARTS[rest].title], draw: () => renderChart(rest) };
     else if (kind === "map" && Object.hasOwn(MAPS, rest)) view = { ext: "flow", name: `${rest}.flow`, path: ["情境圖解", MAPS[rest].title], draw: () => renderMap(rest) };
+    else if (hash === "keys") view = { ext: "py", name: "程式關鍵字.py", path: ["程式關鍵字", "總覽與對照"], draw: renderKeys };
+    else if (kind === "key" && Object.hasOwn(KEYS, rest)) view = { ext: "py", name: `${KEYS[rest].title}.py`, path: ["程式關鍵字", KEYS[rest].title], draw: () => renderKey(rest) };
     else if (kind === "code" && Object.hasOwn(CODES, rest)) view = { ext: "py", name: `${rest}.py`, path: ["程式碼拆解", CODES[rest].title], draw: () => renderCode(rest) };
     else if (kind === "tag" && rest) { const t = decodeURIComponent(rest); view = { ext: "md", name: `#${t}`, path: ["觀念", t], draw: () => renderTag(t) }; }
 

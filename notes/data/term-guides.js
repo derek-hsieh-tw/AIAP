@@ -186,6 +186,7 @@ window.AIAP_TERM_FLOWS = {
 })();
 
 window.AIAP_TERM_CODE = {
+  "標準化 / 正規化": "scaler = StandardScaler()  # 標準化:平均 0、標準差 1\n# scaler = MinMaxScaler()  # 正規化:最小 0、最大 1\nX_train = scaler.fit_transform(X_train)\nX_test = scaler.transform(X_test)  # 沿用訓練集的數字",
   "線性迴歸 Linear Regression": "model = LinearRegression().fit(X_train, y_train)\nmodel.predict(X_test)\nmodel.coef_  # 每個特徵的權重",
   "邏輯迴歸 Logistic Regression": "model = LogisticRegression().fit(X_train, y_train)\nmodel.predict_proba(X_test)[:, 1]  # 屬於正類的機率",
   "KNN(K 近鄰)": "model = make_pipeline(StandardScaler(), KNeighborsClassifier(n_neighbors=5))\nmodel.fit(X_train, y_train)\nmodel.predict(X_test)",
