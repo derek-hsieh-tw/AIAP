@@ -37,7 +37,7 @@ window.AIAP_TERMS = {
     ["擴散模型 Diffusion", "Stable Diffusion|擴散模型|Diffusion Model", "學會一步步去除雜訊,最後從雜訊生出圖片。", "文字生成圖片、製作合成資料。", "它負責生成;要判斷圖片類別,仍是分類模型的工作。"],
   ]},
   "training": { title: "訓練過程與損失函數", goal: "模型怎麼學、學多快、怎麼避免學壞。", items: [
-    ["Epoch / Batch Size", "Epochs?|epochs?|Batch Size|批次大小", "Epoch 是把全部訓練資料看完一輪;Batch Size 是每次更新前看幾筆。1,000 筆、batch 100,一個 epoch 就更新 10 次。", "GPU 記憶體不足時,先考慮縮小 batch。", "Epoch 太多可能過擬合;Batch 大不代表一定更準。"],
+    ["Epoch / Batch Size", "Epochs?|epochs?|Batch Size|批次大小|多輪訓練|(?<!最大)訓練輪數(?!下)", "Epoch(訓練輪數)是把全部訓練資料看完一遍;Batch Size 是每次更新前看幾筆;更新一次叫一次 iteration(迭代,也叫 step)。1,000 筆、batch 100,1 個 epoch = 10 次 iteration。", "GPU 記憶體不足時,先考慮縮小 batch。", "題目寫「訓練輪數」時要看是哪種模型:神經網路是 epoch;XGBoost 是 n_estimators,也就是種幾棵樹。Epoch 太多可能過擬合。"],
     ["學習率 Learning Rate", "Learning Rate|learning_rate|學習率", "每次更新權重要走多大步。", "loss 上下震盪或變成 NaN 時先試著調小;下降太慢時可調大。", "Warmup 是開頭先用小步,再慢慢加大;排程器則在訓練中調整步伐。"],
     ["優化器 SGD / Momentum / Adam", "SGD|Momentum|Adam|RMSprop|Adagrad|優化器", "決定怎麼根據梯度更新權重。Momentum 會帶著先前的方向;Adam 再替每個參數調整步伐。", "Adam 常當作起點;SGD 加 Momentum 也常用於影像模型。", "損失函數說「錯多少」,優化器決定「怎麼改」。"],
     ["激活函數 ReLU / Tanh", "ReLU|Leaky ReLU|relu|Tanh|tanh|激活函數|Activation Functions?", "在層與層之間加入非線性;沒有它,疊再多層仍等於一層線性模型。ReLU 把負數變 0。", "隱藏層常用 ReLU。", "ReLU 的神經元若一直輸出 0,叫 Dying ReLU;Leaky ReLU 讓負數保留一點斜率來緩解。"],
@@ -69,7 +69,7 @@ window.AIAP_TERMS = {
     ["TF-IDF", "TF-IDF|IDF", "詞在這篇常出現、在其他篇少出現,分數就高。", "關鍵字搜尋、簡單的文字分類。", "它只看字面,不懂「房價」和「房屋價格」意思接近;要比語意用 Embedding。"],
     ["Embedding / Word2Vec", "Embeddings?|Word2Vec|CBOW|Skip-gram|詞向量|詞嵌入|嵌入向量", "把文字或物件變成一串數字,意思相近的會靠近。Word2Vec 的 CBOW 用周圍猜中間,Skip-gram 用中間猜周圍。", "語意搜尋、推薦、RAG。", "Word2Vec 每個詞只有一個固定向量;BERT 的向量會隨上下文改變。"],
     ["n-gram", "n-gram|Bigram|Trigram", "連續 n 個詞當一組:Bigram 是 2 個,Trigram 是 3 個。", "保留一點詞序,例如把「不 好」當成一組。", "n 越大組合越多,資料也越稀疏。"],
-    ["交叉驗證 K-fold / Stratified / Time Series Split", "K-[Ff]old(?: Cross-Validation)?|Stratified K-fold|Cross-Validation|Time Series Split|交叉驗證", "把資料分 K 份,輪流拿一份驗證。Stratified 會讓每份的類別比例接近。", "資料不多,想得到較穩的評估。", "有時間順序不能隨機打散,要用 Time Series Split 或滾動窗口。"],
+    ["交叉驗證 K-fold / Stratified / Time Series Split", "K-[Ff]old(?: Cross-Validation)?|Stratified K-fold|Cross-Validation|Time Series Split|交叉驗證", "把資料平均切成 K 份,每一份叫一摺(fold)。輪流拿一摺當考卷,其餘拿來學,考 K 次再平均。Stratified 會讓每摺的類別比例接近。", "資料不多,想得到較穩的評估。", "有時間順序不能隨機打散,要用 Time Series Split 或滾動窗口。"],
     ["資料增強 Data Augmentation", "Data Augmentation|資料增強|RandomRotation|RandomHorizontalFlip|ColorJitter", "對圖片做旋轉、翻轉、變色等,讓模型看到更多變化。", "圖片少、模型過擬合。", "隨機增強只用在訓練集。動作不能改變答案,例如數字 6 轉 180 度會像 9。"],
   ]},
   "llm": { title: "大型語言模型", goal: "先分清楚:是改提問、補資料、改模型,還是讓模型用工具。", items: [
@@ -105,7 +105,7 @@ window.AIAP_TERMS = {
     ["train_test_split", "train_test_split", "把資料切成訓練集與測試集。stratify=y 會保持各類別的比例。", "開始做前處理之前。", "預設會隨機打散,有時間順序的資料不能直接這樣切。", "X_train, X_test, y_train, y_test = train_test_split(\n    X, y, test_size=0.2, stratify=y, random_state=42)"],
     ["Pipeline", "Pipeline|make_pipeline", "把前處理和模型串成一個物件。", "搭配交叉驗證,讓每一摺都只用訓練部分重新 fit。", "調參數時用「步驟名稱__參數」,中間是兩個底線,例如 svm__C。", "pipe = Pipeline([(\"scaler\", StandardScaler()), (\"svm\", SVC())])\npipe.fit(X_train, y_train)"],
     ["GridSearchCV", "GridSearchCV|Grid Search|best_score_", "把參數組合全部試一遍,每組都做交叉驗證。", "參數組合不多時。", "3 個 C × 2 個 gamma × 5 摺 = 訓練 30 次,預設最後再用最佳參數訓練 1 次。best_score_ 是驗證平均分數,不是測試分數。", "grid = GridSearchCV(pipe, {\"svm__C\": [0.1, 1, 10]}, cv=5)\ngrid.fit(X_train, y_train)\ngrid.best_score_"],
-    ["cross_val_score / StratifiedKFold", "cross_val_score|StratifiedKFold", "cross_val_score 回傳每一摺的分數;StratifiedKFold 決定怎麼切,並保持類別比例。", "想看分數的平均與穩定程度。", "它會複製模型去訓練,原本的 model 仍沒有 fit 過。", "cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)\nscores = cross_val_score(pipe, X, y, cv=cv)"],
+    ["cross_val_score / StratifiedKFold", "cross_val_score|StratifiedKFold", "摺(fold)就是把資料平均切成幾份,其中的一份。100 筆切 5 摺,每摺 20 筆,輪流拿 1 摺考試、其他 4 摺學習,共考 5 次。StratifiedKFold 負責切,讓每摺的類別比例和整體差不多;cross_val_score 負責跑完 5 次,回傳 5 個分數。", "想看分數的平均與穩定程度。", "它會複製模型去訓練,原本的 model 仍沒有 fit 過。", "cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)\nscores = cross_val_score(pipe, X, y, cv=cv)  # 例如 [0.80, 0.84, 0.78, 0.82, 0.81]\nscores.mean()  # 0.81"],
     ["zero_grad / backward / step", "zero_grad|optimizer\\.zero_grad|loss\\.backward|optimizer\\.step", "清掉舊梯度、計算新梯度、更新權重。", "PyTorch 每次更新的固定流程。", "backward 是 loss 的方法,step 是 optimizer 的方法。不清梯度就會累加。", "optimizer.zero_grad()\nloss = loss_fn(model(x), y)\nloss.backward()\noptimizer.step()"],
     ["clip_grad_norm_", "torch\\.nn\\.utils\\.clip_grad_norm_|clip_grad_norm_|Gradient Clipping|梯度裁剪", "梯度的總長度超過上限時,等比例縮小。", "梯度爆炸、loss 變成 NaN。", "要放在 backward 之後、step 之前。", "loss.backward()\ntorch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)\noptimizer.step()"],
     ["scheduler.step", "scheduler\\.step", "讓學習率排程往前走一步。", "使用 warmup 或逐步降低學習率時。", "放在 optimizer.step 之後。每個 batch 或每個 epoch 呼叫一次,要看排程的步數怎麼設。", "optimizer.step()\nscheduler.step()"],

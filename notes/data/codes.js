@@ -24,8 +24,8 @@ window.AIAP_CODES = {
       {
         label: "2. 訓練迴圈(最常考)",
         lines: [
-          { code: "for epoch in range(20):", note: "把整份資料重複學 20 次。" },
-          { code: "    optimizer.zero_grad()", note: "① 清掉上一輪的梯度。", del: "梯度會一直累加,不會報錯,但更新會失真。" },
+          { code: "for epoch in range(20):", note: "epoch = 把整份資料學一遍,這裡學 20 遍。64 筆一次全放進去,所以每個 epoch 剛好更新 1 次。" },
+          { code: "    optimizer.zero_grad()", note: "① 清掉上一次更新留下的梯度。", del: "梯度會一直累加,不會報錯,但更新會失真。" },
           { code: "    logits = model(X)", note: "② 前向傳播,算出每一類的分數。logits 是還沒轉成機率的原始分數。", shape: "logits: (64, 3)" },
           { code: "    loss = criterion(logits, y)", note: "③ 比較預測和答案,得到一個「錯多少」的數字。", shape: "loss: 單一數值" },
           { code: "    loss.backward()", note: "④ 反向傳播,算出每個權重該往哪調。這時還沒有更新。", del: "沒有梯度可用,權重不會更新,模型學不到東西。" },
@@ -35,7 +35,7 @@ window.AIAP_CODES = {
     ],
     think: {
       q: "如果把 loss.backward() 和 optimizer.step() 對調,會怎樣?",
-      a: "照這段程式的順序,每輪一開始就把梯度清掉,step() 執行時沒有梯度可用,等到 backward() 算出來,下一輪又被清掉。所以權重不會更新,而且程式不會報錯。",
+      a: "照這段程式的順序,每次更新一開始就把梯度清掉,step() 執行時沒有梯度可用,等到 backward() 算出來,下一次又被清掉。所以權重不會更新,而且程式不會報錯。",
     },
   },
   "accumulate": {

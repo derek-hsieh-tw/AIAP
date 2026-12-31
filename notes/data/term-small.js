@@ -24,7 +24,7 @@ window.AIAP_SMALL_TERMS = [
   ["留一驗證法 Leave-One-Out", "Leave-One-Out|留一驗證法", "每次只留一筆當考卷,有幾筆就訓練幾次,資料多時很慢。"],
   ["核函數 Kernel", "Kernel Function|kernel=|核函數|RBF", "讓直線分不開的資料,也能用彎曲的界線分開;RBF 是常用的一種。"],
   ["max_depth", "max_depth|Max Depth", "樹最多問幾層問題。越深越容易把資料背起來。"],
-  ["n_estimators", "n_estimators", "總共種幾棵樹。"],
+  ["n_estimators", "n_estimators", "總共種幾棵樹。XGBoost 每一輪種一棵,所以考題也叫它「最大訓練輪數」;這裡的「輪」不是 epoch。"],
   ["subsample / colsample_bytree", "subsample|colsample_bytree", "每棵樹只看一部分資料/一部分欄位,降低過擬合。"],
   ["Rank(秩)", "Rank|rank", "在 LoRA 裡是小矩陣的寬度:越大學得越多,也越占空間。"],
   ["全域與局部解釋", "Global Feature Importance|Local Explainability|全域\\w*重要性|局部可解釋性", "全域是整個模型平均看重什麼;局部是「這一個人」為什麼得到這個結果。"],

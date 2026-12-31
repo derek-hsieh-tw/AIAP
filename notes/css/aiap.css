@@ -80,6 +80,9 @@ button.option { width: 100%; background: none; color: inherit; text-align: left;
 .think summary { cursor: pointer; color: var(--vsc-yellow); line-height: 1.7; }
 .think p { color: #989898; line-height: 1.8; margin-top: 8px; }
 
+/* 自動補上的英文 */
+.en { color: #7f9fb5; font-weight: 400; font-size: 0.92em; }
+
 /* 名詞小抄 */
 .term h2 { font-size: 16px; color: #a8a8a8; margin: 0 0 8px; }
 .term .points { margin: 8px 0 10px; line-height: 1.7; }

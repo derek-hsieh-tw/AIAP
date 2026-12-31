@@ -1,0 +1,26 @@
+/* 常用詞的中英對照:講解裡每個詞第一次出現時,自動在後面補上英文。考題原文與程式碼不處理。
+ * 第三欄(可省略):同一段文字符合這個正規式時不補,用來避開同字不同義。 */
+window.AIAP_ENGLISH = [
+  ["過擬合", "overfitting"], ["欠擬合", "underfitting"], ["資料洩漏", "data leakage"],
+  ["訓練集", "training set"], ["驗證集", "validation set"], ["測試集", "test set"], ["交叉驗證", "cross-validation"], ["摺", "fold"],
+  ["特徵工程", "feature engineering"], ["特徵圖", "feature map"], ["特徵庫", "feature store"], ["特徵向量", "eigenvector"], ["特徵值分解", "eigendecomposition"], ["特徵值", "feature value", "特徵向量|方向"], ["特徵", "feature"],
+  ["標籤", "label", "映像|版本號|latest|HTML"], ["權重", "weight"], ["超參數", "hyperparameter"], ["門檻", "threshold"],
+  ["損失函數", "loss function"], ["驗證損失", "validation loss"], ["訓練損失", "training loss"], ["損失", "loss", "元|萬|賠|交易|車體|金額|代價|漏判|一點|資訊|詐欺|模擬"],
+  ["學習率", "learning rate"], ["批次大小", "batch size"], ["批次正規化", "batch normalization"], ["批次處理", "batch processing"], ["批次", "batch"], ["迭代", "iteration", "版本"],
+  ["優化器", "optimizer"], ["梯度下降", "gradient descent"], ["梯度消失", "vanishing gradient"], ["梯度爆炸", "exploding gradient"], ["梯度裁剪", "gradient clipping"],
+  ["梯度累積", "gradient accumulation"], ["梯度累加", "gradient accumulation"], ["梯度檢查點", "gradient checkpointing"], ["梯度提升", "gradient boosting"], ["梯度", "gradient"],
+  ["前向傳播", "forward pass"], ["反向傳播", "backpropagation"], ["激活函數", "activation function"], ["收斂", "convergence"],
+  ["正則化", "regularization"], ["標準化", "standardization"], ["正規化", "normalization"], ["早停", "early stopping"], ["提前停止", "early stopping"],
+  ["預訓練", "pre-trained"], ["微調", "fine-tuning"], ["遷移學習", "transfer learning"], ["凍結", "freeze", "帳戶"], ["災難性遺忘", "catastrophic forgetting"],
+  ["卷積神經網路", "convolutional neural network"], ["卷積", "convolution"], ["池化", "pooling"], ["通道", "channel", "VPN"], ["殘差連接", "residual connection"], ["資料增強", "data augmentation"],
+  ["自注意力", "self-attention"], ["注意力", "attention", "搶走"], ["位置編碼", "positional encoding"], ["詞向量", "word embedding"], ["張量分解", "tensor decomposition"], ["張量", "tensor"],
+  ["物件偵測", "object detection"], ["語義分割", "semantic segmentation"], ["實例分割", "instance segmentation"],
+  ["準確率", "accuracy"], ["精確率", "precision"], ["召回率", "recall"], ["混淆矩陣", "confusion matrix"], ["誤報", "false positive"], ["漏報", "false negative"], ["漏判", "false negative"],
+  ["線性迴歸", "linear regression"], ["邏輯迴歸", "logistic regression"], ["羅吉斯迴歸", "logistic regression"], ["自迴歸", "autoregressive"], ["迴歸", "regression"], ["二元分類", "binary classification"], ["分群", "clustering", "理賠|歸因|監控|也要分群"], ["降維", "dimensionality reduction"],
+  ["決策樹", "decision tree"], ["隨機森林", "random forest"], ["樸素貝氏", "Naive Bayes"], ["集成", "ensemble"],
+  ["離群值", "outlier"], ["缺失值", "missing value"], ["中位數", "median"], ["標準差", "standard deviation"], ["過採樣", "oversampling"], ["多重共線性", "multicollinearity"],
+  ["資料漂移", "data drift"], ["概念漂移", "concept drift"], ["延遲", "latency"], ["吞吐量", "throughput"], ["推論", "inference", "貝氏|推論到"],
+  ["回滾", "rollback"], ["金絲雀", "canary"], ["影子", "shadow"], ["藍綠", "blue-green"], ["容器", "container"], ["映像", "image"], ["快取", "cache"],
+  ["幻覺", "hallucination"], ["檢索增強生成", "retrieval-augmented generation"], ["檢索", "retrieval"], ["提示詞", "prompt"], ["向量化", "vectorization"], ["量化", "quantization"], ["剪枝", "pruning"], ["知識蒸餾", "knowledge distillation"], ["蒸餾", "distillation"],
+  ["可解釋性", "explainability"], ["聯邦學習", "federated learning"], ["差分隱私", "differential privacy"], ["強化學習", "reinforcement learning"], ["主動學習", "active learning"],
+];

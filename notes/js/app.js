@@ -127,6 +127,34 @@ const App = (() => {
   }
   const verdict = (answer, chosen) => `<div class="answer-feedback ${chosen === answer ? "ok" : "ng"}" role="status">${chosen === answer ? "答對了" : chosen === "?" ? `答案是 ${answer}` : `答錯了,答案是 ${answer}`}</div>`;
 
+  /* ---------- 常用詞補英文 ---------- */
+  const EN = new Map(AIAP_ENGLISH.map(([zh, en, not]) => [zh, { en, not: not && new RegExp(not) }]));
+  const enRe = new RegExp([...EN.keys()].sort((a, b) => b.length - a.length).join("|"), "g");
+  const EN_SKIP = "q, svg, table, button, a, h1, .question-title, .context, .qtags, .exp-label, .wt-label, .source, .run-bar, .prereq";
+  /* 每個詞在同一頁(名詞小抄是同一張卡)只補第一次;考題原文、程式碼、已經有英文的地方不補 */
+  function addEnglish() {
+    const walker = document.createTreeWalker($("content"), NodeFilter.SHOW_TEXT), nodes = [], seen = new Map();
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node => {
+      const box = node.parentElement, text = node.data;
+      if (box.closest(EN_SKIP) || (box.closest("pre") && !box.closest(".note-content"))) return;
+      const scope = box.closest(".term") || $("content");
+      if (!seen.has(scope)) seen.set(scope, new Set());
+      const done = seen.get(scope), near = box.textContent.toLowerCase(), out = [];
+      let from = 0;
+      for (const m of text.matchAll(enRe)) {
+        const { en, not } = EN.get(m[0]), end = m.index + m[0].length;
+        if (done.has(en) || (not && not.test(text))) continue;
+        done.add(en);
+        if (near.includes(en.toLowerCase()) || /^\s*[(（]/.test(text.slice(end))) continue;
+        const tag = document.createElement("span");
+        tag.className = "en"; tag.textContent = `(${en})`;
+        out.push(text.slice(from, end), tag); from = end;
+      }
+      if (out.length) node.replaceWith(...out, text.slice(from));
+    });
+  }
+
   /* ---------- 基礎觀念 ---------- */
   function renderBasic(id) {
     const b = BASICS[id], c = b.check, key = "basic/" + id, chosen = shown(key);
@@ -139,6 +167,7 @@ const App = (() => {
       `<div class="question-card"><div class="question-title">小測驗:${esc(c.q)}</div>${optionButtons(c.options, c.answer, chosen)}` +
       (chosen ? verdict(c.answer, chosen) + `<div class="explanation show">${p(c.why)}</div><button class="btn" id="redo">再試一次</button>` : "") + `</div>` +
       `<div class="question-card">${section("考過的題目", qTags(b.questions))}</div>`;
+    addEnglish();
     const draw = () => { renderBasic(id); renderSidebar(key); };
     const choose = v => { setAnswer(key, v); draw(); };
     document.querySelectorAll(".option:not([disabled])").forEach(x => { x.onclick = () => choose(x.dataset.k); });
@@ -156,6 +185,7 @@ const App = (() => {
     $("content").innerHTML = `<div class="lesson-header"><h1>名詞速查表</h1><div class="lesson-goal">每個詞先看一句話,不懂再點開看圖。共 ${termList.length} 個。</div></div>` +
       `<input id="term-search" type="search" placeholder="輸入名詞,例如 SMOTE、過擬合" aria-label="搜尋名詞"><p id="term-none" hidden>找不到,換個寫法試試。</p>` +
       Object.entries(TERMS).map(([k, g]) => `<div class="question-card" data-group>${section(`<a href="#term/${k}">${esc(g.title)}</a>`, termList.filter(t => t.group === k).map(t => termRow(t) + "</details>").join(""))}</div>`).join("");
+    addEnglish();
     $("term-search").oninput = e => {
       const key = e.target.value.trim().toLowerCase();
       document.querySelectorAll("[data-term]").forEach(d => { d.hidden = !d.dataset.term.includes(key); });
@@ -168,6 +198,7 @@ const App = (() => {
     $("content").innerHTML = `<div class="lesson-header"><h1>${esc(g.title)}</h1><div class="lesson-goal">${esc(g.goal)}</div></div>` +
       list.map(t => `<div class="question-card term"><h2>${esc(t.name)}</h2>${termBody(t)}` +
         `<details class="think"><summary>出現在 ${t.questions.length} 題,做過 ${t.questions.filter(i => answers[i]).length} 題</summary>${qTags(t.questions)}</details></div>`).join("");
+    addEnglish();
   }
 
   /* ---------- 考題 ---------- */
@@ -230,6 +261,7 @@ const App = (() => {
         : "") +
       `</div><div class="lesson-footer">${go(list[at - 1], "prev", "← 上一題")}${done ? `<button class="btn" id="redo">重做這題</button>` : `<button class="btn" id="peek">不會,直接看解析</button>`}${inRun && at === list.length - 1 ? go("practice", "next", "看這輪結果 →") : go(list[at + 1], "next", "下一題 →")}</div>`;
 
+    addEnglish();
     const draw = () => { renderQuestion(id); renderSidebar(id); };
     const choose = v => { setAnswer(id, v); draw(); };
     // 上一題/下一題沿用同一個分頁,不會刷 50 題就開 50 個分頁
@@ -254,6 +286,7 @@ const App = (() => {
     const m = MAPS[id];
     $("content").innerHTML = `<div class="lesson-header"><h1>${esc(m.title)}</h1><div class="lesson-goal">${esc(m.goal)}</div></div>` +
       `<div class="question-card flow">${node(m.root)}</div>`;
+    addEnglish();
   }
 
   /* ---------- 程式碼拆解 ---------- */
@@ -263,6 +296,7 @@ const App = (() => {
       c.blocks.map(b => `<div class="question-card">${walkthrough(b)}</div>`).join("") +
       `<div class="question-card"><details class="think"><summary>想一想:${esc(c.think.q)}</summary><p>${esc(c.think.a)}</p></details></div>` +
       `<div class="question-card">${section("考過的題目", qTags(c.questions))}</div>`;
+    addEnglish();
   }
 
   function renderTag(tag) {

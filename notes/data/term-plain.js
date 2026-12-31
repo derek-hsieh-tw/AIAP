@@ -87,7 +87,7 @@ window.AIAP_TERM_PLAIN = {
   "train_test_split": ["要留一份模型沒看過的考卷。", "先分考卷,再開始讀書。"],
   "Pipeline": ["前處理步驟多,很容易漏做或偷看到答案。", "把所有步驟綁成一條生產線。"],
   "GridSearchCV": ["參數那麼多,哪一組最好?", "列成表格,每一格都考幾次。"],
-  "cross_val_score / StratifiedKFold": ["想知道模型成績穩不穩。", "考五次,看平均,也看起伏。"],
+  "cross_val_score / StratifiedKFold": ["想知道模型成績穩不穩。", "一個負責切,一個負責考。"],
   "zero_grad / backward / step": ["PyTorch 訓練時,這三行順序常搞混。", "清乾淨、算責任、改權重。"],
   "clip_grad_norm_": ["梯度突然太大,一步就走壞。", "替步伐設上限,方向不變。"],
   "scheduler.step": ["一開始想走小步,之後再調整。", "先 optimizer.step,再 scheduler.step。"],
