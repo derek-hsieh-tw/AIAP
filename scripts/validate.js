@@ -25,6 +25,33 @@ for (const g of Object.values(AIAP_CHARTS)) for (const c of g.charts) {
   c.questions.forEach(q => AIAP_BANK[q] || err(c.name, "考題不存在", q));
   c.cases.forEach(k => { if (k.length !== 5 || !["good", "warn", "bad"].includes(k[0]) || /NaN [\d-]|undefined|[ML]NaN/.test(k[2])) err(c.name, "圖例有誤", k[1]); });
 }
+// 每題都要有功用標籤;分類與對照欄位要齊
+for (const id of Object.keys(AIAP_BANK)) if (!AIAP_USE_TAGS[id]?.length) err(id, "沒有功用標籤");
+for (const [id, tags] of Object.entries(AIAP_USE_TAGS)) {
+  AIAP_BANK[id] || err(id, "功用標籤對不到題目");
+  if (new Set(tags).size !== tags.length) err(id, "功用標籤重複");
+  tags.forEach(t => AIAP_USES[t] || err(id, "功用分類不存在", t));
+}
+for (const [k, u] of Object.entries(AIAP_USES)) {
+  if (![u.group, u.title, u.short, u.goal].every(Boolean) || !u.words.length || !u.rows.length || !u.rows.every(r => r.length === 3 && r.every(Boolean))) err(k, "功用分類欄位不齊");
+  if (!Object.values(AIAP_USE_TAGS).some(t => t[0] === k)) err(k, "這個功用沒有主要題目");
+}
+for (const a of AIAP_ALIKE) {
+  if (!a.name || !a.key || a.items.length < 2 || !a.items.every(i => i.length === 4 && i.every(Boolean)) || /NaN|undefined/.test(JSON.stringify(a))) err(a.name, "易混對照有誤");
+  a.uses.forEach(k => AIAP_USES[k] || err(a.name, "功用分類不存在", k));
+}
+// 演進路線:欄位齊全、題號與名詞存在
+const termNames = new Set(Object.values(AIAP_TERMS).flatMap(g => g.items.map(i => i[0])));
+for (const [k, l] of Object.entries(AIAP_EVOLVE)) {
+  if (![l.title, l.goal, l.sum].every(Boolean) || l.stops.length < 2) err(k, "演進路線欄位不齊");
+  for (const s of l.stops) {
+    if (![s.n, s.y, s.pain, s.fix, s.left, s.now, s.art].every(Boolean) || s.flow.length !== 4 || /NaN|undefined/.test(s.art)) err(s.n, "演進站點欄位不齊");
+    if (s.demo && (!s.demo[0] || !s.demo[2] || !s.demo[1].every(r => r.length === 2 && r.every(Boolean)))) err(s.n, "小例子欄位不齊");
+    if (s.term && !termNames.has(s.term)) err(s.n, "名詞小抄沒有", s.term);
+    if (new Set(s.q).size !== s.q.length) err(s.n, "題號重複");
+    s.q.forEach(q => AIAP_BANK[q] || err(s.n, "考題不存在", q));
+  }
+}
 // 每題至少要連到一篇基礎觀念
 const linked = new Set(Object.values(AIAP_BASICS).flatMap(b => b.questions));
 for (const id of Object.keys(AIAP_BANK)) linked.has(id) || (AIAP_QUESTIONS[id]?.basics || AIAP_NOTES[id]?.[7]?.basics || []).length || err(id, "沒有連到基礎觀念");
