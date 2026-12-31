@@ -80,6 +80,43 @@ button.option { width: 100%; background: none; color: inherit; text-align: left;
 .think summary { cursor: pointer; color: var(--vsc-yellow); line-height: 1.7; }
 .think p { color: #989898; line-height: 1.8; margin-top: 8px; }
 
+/* 看圖判讀;藍、橘已用色盲檢查工具驗過(深色底) */
+.chart-card { --c-a: #3987e5; --c-b: #d95926; }
+.chart-card h2 { font-size: 16px; color: #a8a8a8; margin: 0 0 8px; }
+.chart-card p { color: #989898; line-height: 1.8; margin: 0 0 8px; }
+.chart-card p > b { color: var(--vsc-yellow); margin-right: 8px; }
+.chart-card .term-key { color: #b5cea8; margin-top: 10px; }
+.steps { padding-left: 22px; color: #989898; line-height: 1.9; }
+.steps b { color: #a8a8a8; margin-right: 8px; }
+.legend { display: flex; gap: 16px; font-size: 13px; color: #a8a8a8; margin: 4px 0 8px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.legend .a { background: var(--c-a); } .legend .b { background: var(--c-b); }
+.cases { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 10px 0 14px; }
+.case { border: 1px solid #505050; border-radius: 4px; padding: 10px 12px; background: var(--vsc-bg); font-size: 13px; }
+.case-head { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; margin-bottom: 4px; }
+.case-head span { font-size: 12px; font-weight: 700; }
+.case-head strong { color: #a8a8a8; font-size: 14px; }
+.good .case-head span { color: var(--vsc-green); } .warn .case-head span { color: var(--vsc-yellow); } .bad .case-head span { color: var(--answer-red); }
+.chart-card .case p { margin: 6px 0 0; line-height: 1.7; }
+.mini { display: block; width: 100%; max-width: 320px; margin: 0 auto; }
+.mini text { fill: #a8a8a8; font-size: 9.5px; text-anchor: middle; }
+.mini text.s { text-anchor: start; } .mini text.e { text-anchor: end; }
+.mini text.cell { fill: #e6e6e6; }
+.mini .a { fill: var(--c-a); } .mini .b { fill: var(--c-b); } .mini .n { fill: #707070; }
+.mini .soft { fill-opacity: 0.22; }
+.mini .edge { stroke: var(--c-a); stroke-width: 1.5; }
+.mini .ax { fill: none; stroke: #606060; }
+.mini .ln { fill: none; stroke-width: 2; stroke-linejoin: round; }
+.mini .ln.a { stroke: var(--c-a); } .mini .ln.b { stroke: var(--c-b); }
+.mini .ln.thick { stroke-width: 3; }
+.mini .ln.ref { stroke: #808080; stroke-width: 1; stroke-dasharray: 4 3; }
+
+/* 會議上怎麼說 */
+.talk > div { display: grid; grid-template-columns: 44px 1fr; gap: 10px; padding: 8px 0; border-top: 1px dashed var(--vsc-border); color: #a8a8a8; line-height: 1.8; }
+.talk > div:first-child { border-top: 0; }
+.talk dt { color: #569cd6; font-weight: 700; }
+.talk dd { margin: 0; }
+
 /* 自動補上的英文 */
 .en { color: #7f9fb5; font-weight: 400; font-size: 0.92em; }
 

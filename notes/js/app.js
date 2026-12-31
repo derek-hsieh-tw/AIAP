@@ -1,5 +1,5 @@
 /* 路由、側欄資料夾、分頁與三種內容的渲染。
- * 網址:#basic/<id>(基礎觀念) #2-3-43(考題) #map/<id>(圖解) #code/<id>(程式碼) #terms(名詞速查表) #term/<分類>(名詞小抄) #tag/<觀念>(同觀念考題) #practice(刷題)
+ * 網址:#basic/<id>(基礎觀念) #2-3-43(考題) #map/<id>(圖解) #code/<id>(程式碼) #terms(名詞速查表) #term/<分類>(名詞小抄) #chart/<分類>(看圖判讀) #tag/<觀念>(同觀念考題) #practice(刷題)
  * 程式碼區塊的渲染沿用 RustLesson 樣板 quiz.js 的做法。 */
 const App = (() => {
   /* 題庫 bank.js + 解析 notes-*.js 合併成題目;questions.js 的 5 題完整版優先 */
@@ -16,7 +16,7 @@ const App = (() => {
   linkBack("basics", AIAP_BASICS, b => b.questions);
   linkBack("maps", AIAP_MAPS, m => mapQuestions(m.root));
   linkBack("codes", AIAP_CODES, c => c.questions);
-  const BASICS = AIAP_BASICS, Q = AIAP_QUESTIONS, MAPS = AIAP_MAPS, CODES = AIAP_CODES, TERMS = AIAP_TERMS;
+  const BASICS = AIAP_BASICS, Q = AIAP_QUESTIONS, MAPS = AIAP_MAPS, CODES = AIAP_CODES, TERMS = AIAP_TERMS, CHARTS = AIAP_CHARTS;
   // 名詞小抄:掃過題幹、選項、程式碼,自動找出每個詞出現在哪些考題
   const qText = Object.entries(Q).map(([id, q]) => [id, [q.context, q.stem, q.code, ...Object.values(q.options)].filter(Boolean).join("\n")]);
   const termList = Object.entries(TERMS).flatMap(([group, g]) => g.items.map(([name, pattern, what, use, mix, code]) => {
@@ -32,7 +32,44 @@ const App = (() => {
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const store = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 無法存就只在本次有效 */ } };
   let answers = load(); // 題目 id -> "A".."D",或 "?" 代表直接看答案
-  const setAnswer = (id, v) => { answers[id] = v; fresh.delete(id); store(answers); saveRun(); };
+  const setAnswer = (id, v) => {
+    answers[id] = v; fresh.delete(id); store(answers); saveRun();
+    log[`${Date.now()}|${id}`] = v; storeLog();
+    AIAP_SYNC.later();
+  };
+
+  /* 作答歷程:每次作答一筆,"時間|題目 id" -> 答案。同步時兩邊取聯集,每題以最後一次為準。
+   * 有歷程之前的舊答案沒有時間,記成 0。 */
+  const LOG_KEY = "aiap.log.v1";
+  let log = {};
+  const cutLog = k => { const i = k.indexOf("|"); return [Number(k.slice(0, i)), k.slice(i + 1)]; };
+  // 先併入別的分頁剛寫的紀錄再存,才不會互相蓋掉
+  const storeLog = () => { try { log = { ...cleanLog(JSON.parse(localStorage.getItem(LOG_KEY))), ...log }; localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch { /* 同上 */ } };
+  // 只收格式正確、題目存在的紀錄
+  const cleanLog = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => {
+    const [t, id] = cutLog(k);
+    return /^\d+\|/.test(k) && t < 1e14 && /^[A-E?]$/.test(v) && (Object.hasOwn(Q, id) || (id.startsWith("basic/") && Object.hasOwn(BASICS, id.slice(6))));
+  }));
+  try { log = cleanLog(JSON.parse(localStorage.getItem(LOG_KEY))); } catch { /* 當作沒有 */ }
+  {
+    const known = new Set(Object.keys(log).map(k => cutLog(k)[1]));
+    Object.keys(answers).forEach(id => { if (!known.has(id)) log["0|" + id] = answers[id]; });
+    log = cleanLog(log); storeLog();
+  }
+  function mergeLog(cloud) {
+    const before = JSON.stringify(answers);
+    log = { ...log, ...cleanLog(cloud) };
+    Object.entries(log).map(([k, v]) => [...cutLog(k), v]).sort((a, b) => a[0] - b[0]).forEach(([, id, v]) => { answers[id] = v; });
+    store(answers); storeLog();
+    if (JSON.stringify(answers) !== before) refresh();
+    return log;
+  }
+  // 每題錯過幾次(直接看答案也算)
+  function wrongCounts() {
+    const n = {};
+    Object.entries(log).forEach(([k, v]) => { const id = cutLog(k)[1]; if (Q[id] && v !== Q[id].answer) n[id] = (n[id] || 0) + 1; });
+    return n;
+  }
 
   /* 刷題:run 是這輪的題目順序;fresh 是「正在重做」的題目,畫面當作沒答過,
    * 但舊紀錄要等重新作答才會被蓋掉。 */
@@ -138,7 +175,7 @@ const App = (() => {
     nodes.forEach(node => {
       const box = node.parentElement, text = node.data;
       if (box.closest(EN_SKIP) || (box.closest("pre") && !box.closest(".note-content"))) return;
-      const scope = box.closest(".term") || $("content");
+      const scope = box.closest(".term, .chart-card") || $("content");
       if (!seen.has(scope)) seen.set(scope, new Set());
       const done = seen.get(scope), near = box.textContent.toLowerCase(), out = [];
       let from = 0;
@@ -201,6 +238,20 @@ const App = (() => {
     addEnglish();
   }
 
+  /* ---------- 看圖判讀 ---------- */
+  const VERDICT = { good: "✓ 正常", warn: "! 留意", bad: "✗ 有問題" };
+  function renderChart(group) {
+    const g = CHARTS[group];
+    $("content").innerHTML = `<div class="lesson-header"><h1>${esc(g.title)}</h1><div class="lesson-goal">${esc(g.goal)}(圖都是示意,不是真實資料)</div></div>` +
+      (g.steps ? `<div class="question-card">${section("看任何圖,先問這五題", `<ol class="steps">${g.steps.map(([h, t]) => `<li><b>${esc(h)}</b>${esc(t)}</li>`).join("")}</ol>`)}</div>` : "") +
+      g.charts.map(c => `<div class="question-card chart-card"><h2>${esc(c.name)}</h2><p><b>怎麼看</b>${esc(c.axes)}</p><p><b>先看哪裡</b>${esc(c.look)}</p>` +
+        (c.legend ? `<div class="legend">${c.legend.map(([k, t]) => `<span><i class="${k}"></i>${esc(t)}</span>`).join("")}</div>` : "") +
+        `<div class="cases">${c.cases.map(([v, t, art, mean, fix]) => `<div class="case ${v}"><div class="case-head"><span>${VERDICT[v]}</span><strong>${esc(t)}</strong></div>${art}<p>${esc(mean)}</p><p class="fix"><b>怎麼做</b>${esc(fix)}</p></div>`).join("")}</div>` +
+        `<p><b>別被騙</b>${esc(c.trap)}</p><p class="term-key">會議上可以問:${esc(c.say)}</p>` +
+        `<details class="think"><summary>相關考題 ${c.questions.length} 題,做過 ${c.questions.filter(i => answers[i]).length} 題</summary>${qTags(c.questions)}</details></div>`).join("");
+    addEnglish();
+  }
+
   /* ---------- 考題 ---------- */
   function markClues(q) {
     let html = esc(q.stem);
@@ -226,6 +277,8 @@ const App = (() => {
     (q.walkthrough || []).forEach(w => { h += walkthrough(w); });
     if (q.doubt) h += section("這題有點疑義", p(q.doubt), "doubt");
     h += section("記住這句", p(q.remember), "remember");
+    const talk = AIAP_MEETING[id];
+    h += section("會議上怎麼說", `<dl class="talk">${["意見", "建議", "疑問"].map((k, i) => `<div><dt>${k}</dt><dd>${esc(talk[i])}</dd></div>`).join("")}</dl>`);
     const terms = termList.filter(t => t.questions.includes(id));
     const text = qText.find(([k]) => k === id)[1], small = smallTerms.filter(t => t.re.test(text));
     if (terms.length || small.length) h += section("這題出現的名詞", terms.map(t => `${termRow(t)}<a href="#term/${t.group}">看同類名詞:${esc(TERMS[t.group].title)}</a></details>`).join("") +
@@ -233,6 +286,7 @@ const App = (() => {
     h += section("觀念", `<div class="qtags">${q.concepts.map(c => `<a class="qtag concept" href="#tag/${encodeURIComponent(c)}">#${esc(c)}</a>`).join("")}</div>`);
     const places = (q.maps || []).map(m => `<a class="qtag" href="#map/${m}">圖解:${esc(MAPS[m].title)}</a>`)
       .concat((q.codes || []).map(c => `<a class="qtag" href="#code/${c}">程式碼:${esc(CODES[c].title)}</a>`));
+    Object.entries(CHARTS).forEach(([k, g]) => g.charts.filter(c => c.questions.includes(id)).forEach(c => places.push(`<a class="qtag" href="#chart/${k}">看圖:${esc(c.name)}</a>`)));
     if (places.length) h += section("在整體的哪裡", `<div class="qtags">${places.join("")}</div>`);
     if (q.related.length) h += section("相關考題", qTags(q.related));
     return h + `<div class="source">答案依公告試題;解析為自行整理,非官方解析。</div>`;
@@ -315,9 +369,11 @@ const App = (() => {
       for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
       return a;
     };
+    const wrongs = wrongCounts();
     const modes = [
       ["隨機", "全部題目打散順序", all.length, shuffled],
       ["錯過或直接看答案的", "上次答錯,或是按了直接看解析", all.filter(i => answers[i] && answers[i] !== Q[i].answer)],
+      ["一錯再錯的", "錯過或直接看答案兩次以上", all.filter(i => wrongs[i] > 1).sort((a, b) => wrongs[b] - wrongs[a])],
       ["還沒做的", "依考卷順序", all.filter(i => !answers[i])],
     ].map(([name, text, x, make]) => ({ name, text, n: make ? x : x.length, make: make || (() => x) }));
 
@@ -345,10 +401,11 @@ const App = (() => {
 
   function renderWelcome() {
     const card = (href, name, text) => `<a class="start" href="${href}"><b>${name}</b><span>${text}</span></a>`;
-    $("content").innerHTML = `<div class="welcome"><h1>AI 應用規劃師中級</h1><p>左邊的資料夾就是五種讀法,點檔案切換。</p><div class="starts">` +
+    $("content").innerHTML = `<div class="welcome"><h1>AI 應用規劃師中級</h1><p>左邊的資料夾就是六種讀法,點檔案切換。</p><div class="starts">` +
       card("#practice", "刷題", "隨機、只做錯過的、還沒做的,或挑一個觀念") +
       card("#basic/" + Object.keys(BASICS)[0], "基礎觀念/", "一篇一個觀念,看不懂考題時先從這裡開始") +
       card("#terms", "名詞小抄/", "KNN、GNN、fit_transform……是什麼、何時用、別跟誰搞混") +
+      card("#chart/start", "看圖判讀/", "各種圖表的正常、異常長相,代表什麼、怎麼調") +
       card("#2-3-43", "考題檢討/", "先作答,再看線索與每個選項的解析") +
       card("#map/model-diagnosis", "情境圖解/", "從遇到的問題一路走到做法和考題") +
       card("#code/train-loop", "程式碼拆解/", "逐行看用途、形狀,以及拿掉會怎樣") + `</div></div>`;
@@ -365,6 +422,36 @@ const App = (() => {
     return `<a class="tree-item ${hash === active ? "active" : ""}" href="#${hash}" title="${esc(tip)}" style="padding-left:${26 + depth * 14}px"><span class="file-icon ${ext}">●</span><span class="file-title">${esc(title)}</span>${mark}</a>`;
   }
 
+  /* ---------- 作答同步 ---------- */
+  const SYNC_TEXT = { off: "準備中…", loading: "正在載入登入功能…", out: "尚未登入", syncing: "同步中…", ok: "已同步", denied: "這個帳號沒有同步權限", error: "同步沒有成功" };
+  function renderSync() {
+    const s = AIAP_SYNC.state;
+    if (s.status === "off") { AIAP_SYNC.load(); if (s.status !== "off") return; } // 狀態一變就會重畫
+    const embedded = /\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent);
+    $("content").innerHTML = `<div class="lesson-header"><h1>作答同步</h1><div class="lesson-goal">登入後,手機和電腦共用同一份作答紀錄。目前僅限站長使用;不登入也能照常刷題。</div></div>` +
+      `<div class="question-card">${section("狀態", `<div class="exp-body" role="status">${esc(SYNC_TEXT[s.status])}${s.status === "ok" ? `(${new Date(s.time).toLocaleTimeString("zh-TW")})` : ""}${s.message ? `<br>${esc(s.message)}` : ""}</div>`)}` +
+      (embedded && !s.uid ? `<div class="exp-body">你正在 App 內建的瀏覽器裡,Google 可能會擋登入,請改用 Chrome 或 Safari 開啟。</div>` : "") +
+      (s.status === "denied" ? `<div class="exp-body">作答紀錄仍留在這台裝置。站長第一次設定時,把下面的 UID 填進 Firestore 規則:<br><code>${esc(s.uid)}</code></div>` : "") +
+      `<div class="run-actions">${s.uid ? `<button class="btn" id="sync-now">立即同步</button><button class="btn" id="sync-out">登出</button>`
+        : s.status === "out" ? `<button class="btn" id="sync-in">用 Google 登入</button>`
+        : s.status === "error" ? `<button class="btn" id="sync-retry">再試一次</button>` : ""}</div></div>` +
+      `<div class="question-card">${section("會存什麼", `<div class="exp-body">雲端資料庫只存使用者代碼、題目編號、選的答案和作答時間。登入用的 Email 由 Firebase 登入系統保管,不會寫進資料庫。登出後,這台裝置上的紀錄會保留。</div>`)}</div>`;
+    const on = (id, f) => { if ($(id)) $(id).onclick = f; };
+    on("sync-in", AIAP_SYNC.login); on("sync-out", AIAP_SYNC.logout); on("sync-now", AIAP_SYNC.sync); on("sync-retry", AIAP_SYNC.load);
+  }
+  function syncChanged() {
+    const s = AIAP_SYNC.state;
+    $("status-lesson").textContent = s.uid ? SYNC_TEXT[s.status] : "";
+    if (location.hash === "#sync") renderSync();
+  }
+  /* 別台裝置的紀錄進來時更新畫面。正在看題目就只更新側欄,免得把答案攤開 */
+  function refresh() {
+    const hash = location.hash.slice(1);
+    if (Object.hasOwn(Q, hash) || hash.startsWith("basic/")) return renderSidebar(hash);
+    const top = $("content").scrollTop;
+    route(); $("content").scrollTop = top;
+  }
+
   function renderSidebar(active) {
     const exams = AIAP_PAPERS.map(p => {
       const ids = idsOf(p);
@@ -374,8 +461,10 @@ const App = (() => {
     }).join("");
     $("lesson-tree").innerHTML =
       file("practice", "run", "刷題", 0, active) +
+      file("sync", "run", "作答同步", 0, active) +
       folder("basic", "基礎觀念", 0, Object.keys(BASICS).length, Object.keys(BASICS).map((k, i) => file("basic/" + k, "md", `${i + 1} ${BASICS[k].title}`, 0, active, tick(answers["basic/" + k], BASICS[k].check.answer))).join("")) +
       folder("term", "名詞小抄", 0, termList.length, file("terms", "md", "速查表(可搜尋)", 0, active) + Object.keys(TERMS).map(k => file("term/" + k, "md", TERMS[k].title, 0, active)).join("")) +
+      folder("chart", "看圖判讀", 0, Object.values(CHARTS).reduce((n, g) => n + g.charts.length, 0), Object.keys(CHARTS).map(k => file("chart/" + k, "flow", CHARTS[k].title, 0, active)).join("")) +
       folder("exam", "考題檢討", 0, Object.keys(Q).length, exams) +
       folder("map", "情境圖解", 0, Object.keys(MAPS).length, Object.keys(MAPS).map(k => file("map/" + k, "flow", MAPS[k].title, 0, active)).join("")) +
       folder("code", "程式碼拆解", 0, Object.keys(CODES).length, Object.keys(CODES).map(k => file("code/" + k, "py", CODES[k].title, 0, active)).join(""));
@@ -413,10 +502,12 @@ const App = (() => {
     const [kind, rest] = hash.split("/");
     let view = null;
     if (hash === "practice") view = { ext: "run", name: "刷題", path: ["刷題"], draw: renderPractice };
+    else if (hash === "sync") view = { ext: "run", name: "作答同步", path: ["作答同步"], draw: renderSync };
     else if (Object.hasOwn(Q, hash)) view = { ext: "md", name: `${hash}.md`, path: ["考題檢討", paperOf(hash).folder, `Q${numOf(hash)} ${Q[hash].title}`], draw: () => renderQuestion(hash) };
     else if (kind === "basic" && Object.hasOwn(BASICS, rest)) view = { ext: "md", name: `${rest}.md`, path: ["基礎觀念", BASICS[rest].title], draw: () => renderBasic(rest) };
     else if (hash === "terms") view = { ext: "md", name: "速查表.md", path: ["名詞小抄", "速查表"], draw: renderTermIndex };
     else if (kind === "term" && Object.hasOwn(TERMS, rest)) view = { ext: "md", name: `${rest}.md`, path: ["名詞小抄", TERMS[rest].title], draw: () => renderTerms(rest) };
+    else if (kind === "chart" && Object.hasOwn(CHARTS, rest)) view = { ext: "flow", name: `${rest}.chart`, path: ["看圖判讀", CHARTS[rest].title], draw: () => renderChart(rest) };
     else if (kind === "map" && Object.hasOwn(MAPS, rest)) view = { ext: "flow", name: `${rest}.flow`, path: ["情境圖解", MAPS[rest].title], draw: () => renderMap(rest) };
     else if (kind === "code" && Object.hasOwn(CODES, rest)) view = { ext: "py", name: `${rest}.py`, path: ["程式碼拆解", CODES[rest].title], draw: () => renderCode(rest) };
     else if (kind === "tag" && rest) { const t = decodeURIComponent(rest); view = { ext: "md", name: `#${t}`, path: ["觀念", t], draw: () => renderTag(t) }; }
@@ -446,6 +537,7 @@ const App = (() => {
     $("menu-toggle").onclick = () => document.body.classList.toggle("sidebar-open");
     $("backdrop").onclick = () => document.body.classList.remove("sidebar-open");
     window.addEventListener("hashchange", route);
+    AIAP_SYNC.start({ merge: mergeLog, onState: syncChanged });
     route();
   });
 })();

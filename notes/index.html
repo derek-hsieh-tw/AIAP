@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- 只允許自己的程式,加上登入同步需要的 Google 網域 -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://apis.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; frame-src https://aiap-notes.firebaseapp.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>AIAP 中級考題筆記</title>
   <link rel="stylesheet" href="./vendor/highlight-vs2015.css">
   <link rel="stylesheet" href="./css/vscode-theme.css">
@@ -277,11 +279,15 @@
   <script src="./data/terms-more.js"></script>
   <script src="./data/term-small.js"></script>
   <script src="./data/english.js"></script>
+  <script src="./data/charts.js"></script>
+  <script src="./data/meeting-1.js"></script>
+  <script src="./data/meeting-2.js"></script>
   <script src="./js/minimap.js"></script>
   <script src="./js/find-widget.js"></script>
   <script src="./js/vs-header.js"></script>
   <script src="./js/terminal.js"></script>
   <script src="./js/diagnostics.js"></script>
+  <script src="./js/sync.js"></script>
   <script src="./js/app.js"></script>
 </body>
 </html>

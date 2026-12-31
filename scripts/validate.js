@@ -11,6 +11,20 @@ for (const [id, n] of Object.entries(AIAP_NOTES)) {
   if (!concepts.length || !title) err(id, "缺標題或觀念");
   if (x.figure && !fs.existsSync(`${root}/img/${id}.png`)) err(id, "缺附圖");
 }
+// 每題都要有會議三句話,而且不能重複
+const said = new Set();
+for (const id of Object.keys(AIAP_BANK)) {
+  const t = AIAP_MEETING[id];
+  if (!t || t.length !== 3 || !t.every(Boolean)) { err(id, "會議用語不齊"); continue; }
+  if (!/[?？]/.test(t[2])) err(id, "疑問不是問句");
+  t.forEach(s => { if (said.has(s)) err(id, "會議用語重複:", s); said.add(s); });
+}
+for (const id of Object.keys(AIAP_MEETING)) AIAP_BANK[id] || err(id, "會議用語對不到題目");
+for (const g of Object.values(AIAP_CHARTS)) for (const c of g.charts) {
+  if (![c.name, c.axes, c.look, c.trap, c.say].every(Boolean) || !c.questions.length) err(c.name, "圖表欄位不齊");
+  c.questions.forEach(q => AIAP_BANK[q] || err(c.name, "考題不存在", q));
+  c.cases.forEach(k => { if (k.length !== 5 || !["good", "warn", "bad"].includes(k[0]) || /NaN [\d-]|undefined|[ML]NaN/.test(k[2])) err(c.name, "圖例有誤", k[1]); });
+}
 // 每題至少要連到一篇基礎觀念
 const linked = new Set(Object.values(AIAP_BASICS).flatMap(b => b.questions));
 for (const id of Object.keys(AIAP_BANK)) linked.has(id) || (AIAP_QUESTIONS[id]?.basics || AIAP_NOTES[id]?.[7]?.basics || []).length || err(id, "沒有連到基礎觀念");
