@@ -57,6 +57,8 @@ button.option { width: 100%; background: none; color: inherit; text-align: left;
 .qtag { font-size: 12px; line-height: 1.6; padding: 2px 8px; border: 1px solid #454545; border-radius: 3px; text-decoration: none; }
 a.qtag:hover { background: var(--vsc-list-hover); border-color: var(--vsc-blue); }
 #content .qtag.concept { color: var(--vsc-green); }
+.qtag .done-mark { color: var(--vsc-green); font-weight: 700; }
+.qtag .done-mark.none { color: #808080; font-weight: 400; }
 .qtag.todo { color: #808080; border-style: dashed; }
 
 /* 流程圖:由上往下,分支向右縮排,連線用框線畫 */
@@ -77,6 +79,26 @@ a.qtag:hover { background: var(--vsc-list-hover); border-color: var(--vsc-blue);
 
 .think summary { cursor: pointer; color: var(--vsc-yellow); line-height: 1.7; }
 .think p { color: #989898; line-height: 1.8; margin-top: 8px; }
+
+/* 名詞小抄 */
+.term h2 { font-size: 16px; color: #a8a8a8; margin: 0 0 8px; }
+.term .points { margin: 8px 0 10px; line-height: 1.7; }
+.term .qtags { margin-top: 10px; }
+.term-what { color: #a8a8a8; line-height: 1.8; margin: 0 0 10px; }
+.term .diagram { margin-bottom: 12px; }
+.term-art { display: block; width: 100%; max-width: 440px; margin: 0 auto 14px; }
+.term-art text { fill: #a8a8a8; font-size: 11px; text-anchor: middle; }
+.term-art text.big { font-size: 17px; }
+.term-art .a { fill: #569cd6; } .term-art .b { fill: #ce9178; } .term-art .g { fill: #6a9955; } .term-art .r { fill: #d16969; }
+.term-art .n, .term-art .dim2 { fill: #707070; }
+.term-art .fill { fill: rgba(206, 145, 120, 0.18); }
+.term-art .line { fill: none; stroke: #808080; stroke-width: 1.6; }
+.term-art .line.dim { stroke: #606060; stroke-width: 1; }
+.term-art .line.a { stroke: #569cd6; } .term-art .line.b { stroke: #ce9178; } .term-art .line.g { stroke: #6a9955; } .term-art .line.r { stroke: #d16969; }
+.term-art .line.thick { stroke-width: 3; }
+.term-art .line.dash { stroke-dasharray: 4 3; }
+.term-art text.ink { fill: #1e1e1e; font-weight: 700; }
+.sec .term { margin-bottom: 6px; }
 
 /* 起始頁 */
 .starts { display: grid; gap: 8px; text-align: left; }

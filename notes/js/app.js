@@ -1,5 +1,5 @@
 /* 路由、側欄資料夾、分頁與三種內容的渲染。
- * 網址:#basic/<id>(基礎觀念) #2-3-43(考題) #map/<id>(圖解) #code/<id>(程式碼) #tag/<觀念>(同觀念考題) #practice(刷題)
+ * 網址:#basic/<id>(基礎觀念) #2-3-43(考題) #map/<id>(圖解) #code/<id>(程式碼) #term/<分類>(名詞小抄) #tag/<觀念>(同觀念考題) #practice(刷題)
  * 程式碼區塊的渲染沿用 RustLesson 樣板 quiz.js 的做法。 */
 const App = (() => {
   /* 題庫 bank.js + 解析 notes-*.js 合併成題目;questions.js 的 5 題完整版優先 */
@@ -16,7 +16,13 @@ const App = (() => {
   linkBack("basics", AIAP_BASICS, b => b.questions);
   linkBack("maps", AIAP_MAPS, m => mapQuestions(m.root));
   linkBack("codes", AIAP_CODES, c => c.questions);
-  const BASICS = AIAP_BASICS, Q = AIAP_QUESTIONS, MAPS = AIAP_MAPS, CODES = AIAP_CODES;
+  const BASICS = AIAP_BASICS, Q = AIAP_QUESTIONS, MAPS = AIAP_MAPS, CODES = AIAP_CODES, TERMS = AIAP_TERMS;
+  // 名詞小抄:掃過題幹、選項、程式碼,自動找出每個詞出現在哪些考題
+  const qText = Object.entries(Q).map(([id, q]) => [id, [q.context, q.stem, q.code, ...Object.values(q.options)].filter(Boolean).join("\n")]);
+  const termList = Object.entries(TERMS).flatMap(([group, g]) => g.items.map(([name, pattern, what, use, mix, code]) => {
+    const re = new RegExp(`(?<![A-Za-z0-9_])(?:${pattern})(?![A-Za-z0-9_])`);
+    return { group, name, what, use, mix, code: code || AIAP_TERM_CODE[name], art: AIAP_TERM_ART[name] || "", flow: AIAP_TERM_FLOWS[name], questions: qText.filter(([, t]) => re.test(t)).map(([id]) => id) };
+  }));
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -60,10 +66,15 @@ const App = (() => {
   const paperName = p => `${p.exam} · ${p.subject}`;
   const fullName = id => `${paperName(paperOf(id))} · 第 ${numOf(id)} 題` + (Q[id] ? `\n${Q[id].title}` : "\n(解析尚未整理)"); // hover 顯示
 
-  /* 考題 tag;還沒做解析的題目顯示為灰色、不能點 */
+  /* 作答標記,側欄與考題 tag 共用:✓ 答對、✗ 答錯或直接看答案、沒做過不標 */
+  const tick = (a, right) => !a ? "" : a === right ? `<span class="done-mark">✓</span>` : `<span class="done-mark ng">✗</span>`;
+
+  /* 考題 tag,前面帶作答標記(沒做過是 ○);還沒做解析的題目顯示為灰色、不能點 */
   function qTag(id) {
+    const a = answers[id];
+    const state = !a ? "還沒做" : a === "?" ? "直接看了答案" : a === Q[id]?.answer ? "答對" : "答錯";
     return Q[id]
-      ? `<a class="qtag" href="#${id}" title="${esc(fullName(id))}">${shortName(id)}</a>`
+      ? `<a class="qtag" href="#${id}" title="${esc(fullName(id))}\n${state}">${tick(a, Q[id].answer) || `<span class="done-mark none">○</span>`} ${shortName(id)}</a>`
       : `<span class="qtag todo" title="${esc(fullName(id))}">${shortName(id)}</span>`;
   }
   const qTags = ids => `<div class="qtags">${ids.map(qTag).join("")}</div>`;
@@ -133,6 +144,17 @@ const App = (() => {
     if (chosen) $("redo").onclick = () => { redo(key); draw(); };
   }
 
+  /* ---------- 名詞小抄 ---------- */
+  const termBody = t => `<p class="term-what">${esc(t.what)}</p><div class="diagram">${t.art}<div class="dg-row">${t.flow.map((s, i) => `<span>${i + 1}. ${esc(s)}</span>`).join("<i>→</i>")}</div></div>` +
+    `<dl class="points"><dt>什麼時候用</dt><dd>${esc(t.use)}</dd><dt>別搞混</dt><dd>${esc(t.mix)}</dd></dl>` +
+    (t.code ? `<div class="wt-label">最短用法</div>${plainCode(t.code)}` : "");
+  function renderTerms(group) {
+    const g = TERMS[group], list = termList.filter(t => t.group === group);
+    $("content").innerHTML = `<div class="lesson-header"><h1>${esc(g.title)}</h1><div class="lesson-goal">${esc(g.goal)}</div></div>` +
+      list.map(t => `<div class="question-card term"><h2>${esc(t.name)}</h2>${termBody(t)}` +
+        `<details class="think"><summary>出現在 ${t.questions.length} 題,做過 ${t.questions.filter(i => answers[i]).length} 題</summary>${qTags(t.questions)}</details></div>`).join("");
+  }
+
   /* ---------- 考題 ---------- */
   function markClues(q) {
     let html = esc(q.stem);
@@ -144,7 +166,7 @@ const App = (() => {
     return `<div class="sec ${cls}"><div class="exp-label">${label}</div>${body}</div>`;
   }
 
-  function explanation(q, chosen) {
+  function explanation(id, q, chosen) {
     const p = t => `<div class="exp-body">${esc(t)}</div>`;
     let h = section("一句話白話", p(q.plain), "plain");
     h += section("關鍵線索", `<ol class="clues">${q.clues.map(c => `<li><q>${esc(c.quote)}</q><span>${esc(c.why)}</span></li>`).join("")}</ol>`);
@@ -158,6 +180,8 @@ const App = (() => {
     (q.walkthrough || []).forEach(w => { h += walkthrough(w); });
     if (q.doubt) h += section("這題有點疑義", p(q.doubt), "doubt");
     h += section("記住這句", p(q.remember), "remember");
+    const terms = termList.filter(t => t.questions.includes(id));
+    if (terms.length) h += section("這題出現的名詞", terms.map(t => `<details class="think term"><summary>${esc(t.name)}</summary>${termBody(t)}<a href="#term/${t.group}">看同類名詞:${esc(TERMS[t.group].title)}</a></details>`).join(""));
     h += section("觀念", `<div class="qtags">${q.concepts.map(c => `<a class="qtag concept" href="#tag/${encodeURIComponent(c)}">#${esc(c)}</a>`).join("")}</div>`);
     const places = (q.maps || []).map(m => `<a class="qtag" href="#map/${m}">圖解:${esc(MAPS[m].title)}</a>`)
       .concat((q.codes || []).map(c => `<a class="qtag" href="#code/${c}">程式碼:${esc(CODES[c].title)}</a>`));
@@ -185,7 +209,7 @@ const App = (() => {
       (q.figure ? `<img class="figure" src="./img/${id}.png" alt="第 ${numOf(id)} 題附圖">` : "") +
       optionButtons(q.options, q.answer, chosen) +
       (done
-        ? `${verdict(q.answer, chosen)}<div class="explanation show">${explanation(q, chosen)}</div>`
+        ? `${verdict(q.answer, chosen)}<div class="explanation show">${explanation(id, q, chosen)}</div>`
         : "") +
       `</div><div class="lesson-footer">${go(list[at - 1], "prev", "← 上一題")}${done ? `<button class="btn" id="redo">重做這題</button>` : `<button class="btn" id="peek">不會,直接看解析</button>`}${inRun && at === list.length - 1 ? go("practice", "next", "看這輪結果 →") : go(list[at + 1], "next", "下一題 →")}</div>`;
 
@@ -270,9 +294,10 @@ const App = (() => {
 
   function renderWelcome() {
     const card = (href, name, text) => `<a class="start" href="${href}"><b>${name}</b><span>${text}</span></a>`;
-    $("content").innerHTML = `<div class="welcome"><h1>AI 應用規劃師中級</h1><p>左邊的資料夾就是四種讀法,點檔案切換。</p><div class="starts">` +
+    $("content").innerHTML = `<div class="welcome"><h1>AI 應用規劃師中級</h1><p>左邊的資料夾就是五種讀法,點檔案切換。</p><div class="starts">` +
       card("#practice", "刷題", "隨機、只做錯過的、還沒做的,或挑一個觀念") +
       card("#basic/" + Object.keys(BASICS)[0], "基礎觀念/", "一篇一個觀念,看不懂考題時先從這裡開始") +
+      card("#term/" + Object.keys(TERMS)[0], "名詞小抄/", "KNN、GNN、fit_transform……是什麼、何時用、別跟誰搞混") +
       card("#2-3-43", "考題檢討/", "先作答,再看線索與每個選項的解析") +
       card("#map/model-diagnosis", "情境圖解/", "從遇到的問題一路走到做法和考題") +
       card("#code/train-loop", "程式碼拆解/", "逐行看用途、形狀,以及拿掉會怎樣") + `</div></div>`;
@@ -293,15 +318,13 @@ const App = (() => {
     const exams = AIAP_PAPERS.map(p => {
       const ids = idsOf(p);
       return folder(p.key, p.folder, 1, `${ids.filter(i => answers[i]).length}/${ids.length}`, ids.map(id => {
-        const a = answers[id];
-        const mark = !a ? "" : a === Q[id].answer ? `<span class="done-mark">✓</span>` : `<span class="done-mark ng">✗</span>`;
-        return file(id, "md", `Q${numOf(id)} ${Q[id].title}`, 1, active, mark, fullName(id));
+        return file(id, "md", `Q${numOf(id)} ${Q[id].title}`, 1, active, tick(answers[id], Q[id].answer), fullName(id));
       }).join(""), paperName(p));
     }).join("");
-    const tick = (a, right) => !a ? "" : a === right ? `<span class="done-mark">✓</span>` : `<span class="done-mark ng">✗</span>`;
     $("lesson-tree").innerHTML =
       file("practice", "run", "刷題", 0, active) +
       folder("basic", "基礎觀念", 0, Object.keys(BASICS).length, Object.keys(BASICS).map((k, i) => file("basic/" + k, "md", `${i + 1} ${BASICS[k].title}`, 0, active, tick(answers["basic/" + k], BASICS[k].check.answer))).join("")) +
+      folder("term", "名詞小抄", 0, termList.length, Object.keys(TERMS).map(k => file("term/" + k, "md", TERMS[k].title, 0, active)).join("")) +
       folder("exam", "考題檢討", 0, Object.keys(Q).length, exams) +
       folder("map", "情境圖解", 0, Object.keys(MAPS).length, Object.keys(MAPS).map(k => file("map/" + k, "flow", MAPS[k].title, 0, active)).join("")) +
       folder("code", "程式碼拆解", 0, Object.keys(CODES).length, Object.keys(CODES).map(k => file("code/" + k, "py", CODES[k].title, 0, active)).join(""));
@@ -341,6 +364,7 @@ const App = (() => {
     if (hash === "practice") view = { ext: "run", name: "刷題", path: ["刷題"], draw: renderPractice };
     else if (Object.hasOwn(Q, hash)) view = { ext: "md", name: `${hash}.md`, path: ["考題檢討", paperOf(hash).folder, `Q${numOf(hash)} ${Q[hash].title}`], draw: () => renderQuestion(hash) };
     else if (kind === "basic" && Object.hasOwn(BASICS, rest)) view = { ext: "md", name: `${rest}.md`, path: ["基礎觀念", BASICS[rest].title], draw: () => renderBasic(rest) };
+    else if (kind === "term" && Object.hasOwn(TERMS, rest)) view = { ext: "md", name: `${rest}.md`, path: ["名詞小抄", TERMS[rest].title], draw: () => renderTerms(rest) };
     else if (kind === "map" && Object.hasOwn(MAPS, rest)) view = { ext: "flow", name: `${rest}.flow`, path: ["情境圖解", MAPS[rest].title], draw: () => renderMap(rest) };
     else if (kind === "code" && Object.hasOwn(CODES, rest)) view = { ext: "py", name: `${rest}.py`, path: ["程式碼拆解", CODES[rest].title], draw: () => renderCode(rest) };
     else if (kind === "tag" && rest) { const t = decodeURIComponent(rest); view = { ext: "md", name: `#${t}`, path: ["觀念", t], draw: () => renderTag(t) }; }
