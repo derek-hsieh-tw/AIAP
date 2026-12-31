@@ -21,9 +21,15 @@ for (const g of Object.values(AIAP_TERMS)) for (const [name, pattern, what, use,
   if (![name, pattern, what, use, mix].every(Boolean)) err(name, "名詞欄位不齊");
   if (names.has(name)) err(name, "名詞重複"); names.add(name);
   const re = new RegExp(`(?<![A-Za-z0-9_])(?:${pattern})(?![A-Za-z0-9_])`);
-  if (!Object.values(AIAP_BANK).some(q => re.test([q.context, q.stem, q.code, ...Object.values(q.options)].join("\n")))) err(name, "沒有考題用到這個名詞");
+  if (!AIAP_TERM_IDS[name] && !Object.values(AIAP_BANK).some(q => re.test([q.context, q.stem, q.code, ...Object.values(q.options)].join("\n")))) err(name, "沒有考題用到這個名詞");
 }
 for (const n of names) (AIAP_TERM_FLOWS[n] || []).length >= 3 || err(n, "缺基本流程");
-for (const m of [AIAP_TERM_FLOWS, AIAP_TERM_ART, AIAP_TERM_CODE]) for (const n of Object.keys(m)) names.has(n) || err(n, "terms.js 沒有這個名詞");
+for (const n of names) AIAP_TERM_PLAIN[n]?.every(Boolean) || err(n, "缺白話說明");
+const termRes = Object.values(AIAP_TERMS).flatMap(g => g.items.map(i => new RegExp(`(?<![A-Za-z0-9_])(?:${i[1]})(?![A-Za-z0-9_])`)));
+for (const [id, q] of Object.entries(AIAP_BANK)) termRes.some(re => re.test([q.context, q.stem, q.code, ...Object.values(q.options)].join("\n"))) || Object.values(AIAP_TERM_IDS).flat().includes(id) || err(id, "沒有任何名詞說明");
+for (const m of [AIAP_TERM_FLOWS, AIAP_TERM_ART, AIAP_TERM_CODE, AIAP_TERM_PLAIN]) for (const n of Object.keys(m)) names.has(n) || err(n, "terms.js 沒有這個名詞");
+for (const n of Object.keys(AIAP_TERM_IDS)) names.has(n) || err(n, "AIAP_TERM_IDS 名稱不存在");
+for (const [n, p, t] of AIAP_SMALL_TERMS) if (!t || !Object.values(AIAP_BANK).some(q => new RegExp(`(?<![A-Za-z0-9_])(?:${p})`).test([q.context, q.stem, q.code, ...Object.values(q.options)].join("\n")))) err(n, "小詞沒有考題用到");
+console.log(`小詞 ${AIAP_SMALL_TERMS.length} 個,名詞 ${names.size} 個`);
 console.log(`解析 ${new Set([...Object.keys(AIAP_NOTES), ...Object.keys(AIAP_QUESTIONS)]).size}/200,錯誤 ${bad}`);
 process.exitCode = bad ? 1 : 0;

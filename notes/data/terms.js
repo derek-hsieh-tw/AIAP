@@ -28,7 +28,7 @@ window.AIAP_TERMS = {
     ["CNN(卷積神經網路)", "CNN|卷積神經網路|卷積層|Convolutional Layer|Pooling Layer|池化層?", "用小濾鏡掃過圖片找局部特徵,例如邊緣、紋理;池化層再把圖縮小。", "圖片分類、偵測、分割。", "同一個濾鏡在整張圖共用權重,所以參數比全連接層少很多。"],
     ["RNN / LSTM", "RNN|BiRNN|LSTM|Bidirectional LSTM|循環神經網路|長短期記憶", "依順序一步一步讀資料,並帶著前面的記憶。LSTM 用「門」決定記住或忘掉什麼。", "文字、感測器等有順序的資料。", "必須一步接一步算,較難平行;Transformer 可以在訓練時同時看整段。"],
     ["GNN(圖神經網路)", "GNN|Graph Neural Network|圖神經網路", "處理由「節點」和「連線」組成的資料。每個節點會收集鄰居的資訊來更新自己。", "關係本身很重要時:社群網路、詐欺帳戶之間的轉帳、分子結構。", "這裡的「圖」是關係圖(graph),不是圖片(image);圖片通常先想到 CNN。切分資料時也要小心連線把測試集資訊帶進訓練。"],
-    ["ResNet 與殘差連接", "ResNet|Residual (?:Neural )?Network|Residual Connection|Skip Connection|殘差\\w*|跳躍連接", "讓輸入走捷徑,直接加到後面的輸出,梯度比較容易傳回前面。", "很深的網路;也常拿預訓練的 ResNet 做遷移學習。", "主要解決深層網路難訓練的問題,不是用來減少參數。"],
+    ["ResNet 與殘差連接", "ResNet|Residual (?:Neural )?Network|Residual Connection|Skip Connection|殘差連接|殘差網路|跳躍連接", "讓輸入走捷徑,直接加到後面的輸出,梯度比較容易傳回前面。", "很深的網路;也常拿預訓練的 ResNet 做遷移學習。", "主要解決深層網路難訓練的問題,不是用來減少參數。"],
     ["Transformer 與自注意力", "Transformer|Self-Attention(?: Layer)?|Multi-Head Attention|自注意力\\w*|多頭注意力", "每個詞都直接看其他詞,決定該注意誰。Query 是我要找什麼,Key 是我有什麼可被找,Value 是實際取走的內容。", "語言模型,以及現在許多影像、語音模型。", "注意力本身不知道先後順序,所以要另外加入位置編碼。"],
     ["ViT(Vision Transformer)", "ViT|Vision Transformer", "把圖片切成小方塊(patch),當成一串詞交給 Transformer。", "資料很多,或有預訓練模型的影像任務。", "CNN 天生偏重局部特徵,資料少時通常較占便宜;ViT 較依賴大量資料或預訓練。"],
     ["BERT", "BERT|Masked Language Model|MLM", "同時看左右文,訓練方式是把部分詞遮住再猜回來(MLM)。", "理解文字:分類、擷取資訊、判斷意圖。", "GPT 只看前文,一個字一個字往後生成,適合寫內容。"],
@@ -65,7 +65,7 @@ window.AIAP_TERMS = {
   "features": { title: "資料處理與特徵", goal: "模型只吃數字,這些方法負責把原始資料整理成能用的數字。", items: [
     ["One-Hot / Label / Target Encoding", "One-Hot(?: Encoding)?|Label Encoding|Target Encoding|獨熱編碼", "把類別變數字。One-Hot 每類一欄;Label 給編號;Target 用該類的平均答案。", "類別少、沒有大小順序用 One-Hot;類別很多時可考慮 Target Encoding。", "Label 編號會讓線性模型誤以為 3 比 1 大。Target Encoding 用到答案,只能在訓練摺內計算,否則會洩漏。"],
     ["標準化 / 正規化", "Standardization|StandardScaler|Normalization|Feature Scaling|Z-score|標準化|正規化", "標準化變成平均 0、標準差 1;Min-Max 正規化縮到固定範圍,常見 0 到 1。", "KNN、SVM、K-means、PCA、神經網路。", "樹模型通常不需要。平均和標準差只能從訓練集計算。"],
-    ["SMOTE / 過採樣", "SMOTE|Oversampling|過採樣", "在少數類的相近樣本之間,造出新的樣本。", "類別很不平衡,例如詐欺只占 1%。", "先切分,再只對訓練集做;先做再切會洩漏。"],
+    ["SMOTE / 過採樣", "SMOTE|Oversampling|過採樣", "從數量少的那一類(詐欺)挑一筆,找一筆和它相似的,在兩筆中間造出新的一筆。例如金額 100 和 200 的兩筆,可能造出 150。直接複製舊資料則叫隨機過採樣。", "類別很不平衡,例如詐欺只占 1%。", "先切分,再只對訓練集做。測試集要保持真實比例,不能有造出來的資料。"],
     ["TF-IDF", "TF-IDF|IDF", "詞在這篇常出現、在其他篇少出現,分數就高。", "關鍵字搜尋、簡單的文字分類。", "它只看字面,不懂「房價」和「房屋價格」意思接近;要比語意用 Embedding。"],
     ["Embedding / Word2Vec", "Embeddings?|Word2Vec|CBOW|Skip-gram|詞向量|詞嵌入|嵌入向量", "把文字或物件變成一串數字,意思相近的會靠近。Word2Vec 的 CBOW 用周圍猜中間,Skip-gram 用中間猜周圍。", "語意搜尋、推薦、RAG。", "Word2Vec 每個詞只有一個固定向量;BERT 的向量會隨上下文改變。"],
     ["n-gram", "n-gram|Bigram|Trigram", "連續 n 個詞當一組:Bigram 是 2 個,Trigram 是 3 個。", "保留一點詞序,例如把「不 好」當成一組。", "n 越大組合越多,資料也越稀疏。"],

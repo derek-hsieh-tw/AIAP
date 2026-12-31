@@ -55,7 +55,7 @@ button.option { width: 100%; background: none; color: inherit; text-align: left;
 /* 考題 tag */
 .qtags { display: flex; flex-wrap: wrap; gap: 6px; }
 .qtag { font-size: 12px; line-height: 1.6; padding: 2px 8px; border: 1px solid #454545; border-radius: 3px; text-decoration: none; }
-a.qtag:hover { background: var(--vsc-list-hover); border-color: var(--vsc-blue); }
+@media (hover: hover) { a.qtag:hover { background: var(--vsc-list-hover); border-color: var(--vsc-blue); } }
 #content .qtag.concept { color: var(--vsc-green); }
 .qtag .done-mark { color: var(--vsc-green); font-weight: 700; }
 .qtag .done-mark.none { color: #808080; font-weight: 400; }
@@ -85,6 +85,16 @@ a.qtag:hover { background: var(--vsc-list-hover); border-color: var(--vsc-blue);
 .term .points { margin: 8px 0 10px; line-height: 1.7; }
 .term .qtags { margin-top: 10px; }
 .term-what { color: #a8a8a8; line-height: 1.8; margin: 0 0 10px; }
+.term-what b { display: block; font-size: 12px; color: var(--vsc-yellow); }
+.term-key { border-left: 3px solid var(--vsc-green); padding: 4px 12px; margin: 0 0 12px; color: #b5cea8; font-weight: 700; line-height: 1.7; }
+.term summary small { display: block; padding-left: 16px; font-size: 13px; color: #989898; }
+.term[open] > summary small { display: none; }
+#term-search { width: 100%; box-sizing: border-box; margin-bottom: 14px; padding: 10px 12px; font: inherit; color: var(--vsc-fg); background: var(--vsc-bg); border: 1px solid #505050; border-radius: 4px; }
+.small-terms { margin: 10px 0 0; line-height: 1.7; font-size: 13px; }
+.small-terms > div { padding: 6px 0; border-top: 1px dashed var(--vsc-border); }
+.small-terms dt { display: inline; }
+.small-terms dt::after { content: ":"; }
+.small-terms dd { display: inline; margin: 0; }
 .term .diagram { margin-bottom: 12px; }
 .term-art { display: block; width: 100%; max-width: 440px; margin: 0 auto 14px; }
 .term-art text { fill: #a8a8a8; font-size: 11px; text-anchor: middle; }
@@ -103,7 +113,7 @@ a.qtag:hover { background: var(--vsc-list-hover); border-color: var(--vsc-blue);
 /* 起始頁 */
 .starts { display: grid; gap: 8px; text-align: left; }
 #content .start { display: block; border: 1px solid var(--vsc-border); border-radius: 4px; padding: 12px 16px; text-decoration: none; color: #989898; }
-.start:hover { background: var(--vsc-list-hover); }
+@media (hover: hover) { .start:hover { background: var(--vsc-list-hover); } }
 .start b { display: block; color: var(--vsc-fg); font-family: var(--font-code), var(--font-ui); }
 
 /* 基礎觀念 */
@@ -142,7 +152,7 @@ a.qtag:hover { background: var(--vsc-list-hover); border-color: var(--vsc-blue);
 button.start { width: 100%; background: none; font: inherit; text-align: left; cursor: pointer; display: block; border: 1px solid var(--vsc-border); border-radius: 4px; padding: 12px 16px; color: #989898; }
 .start:disabled { opacity: 0.5; cursor: default; }
 button.qtag { background: none; cursor: pointer; }
-button.qtag:hover { background: var(--vsc-list-hover); }
+@media (hover: hover) { button.qtag:hover { background: var(--vsc-list-hover); } }
 .by-concept { margin-top: 16px; }
 .by-concept details { margin-top: 14px; }
 .by-concept details .qtags { margin-top: 10px; }
