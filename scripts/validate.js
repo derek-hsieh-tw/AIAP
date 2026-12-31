@@ -40,6 +40,14 @@ for (const a of AIAP_ALIKE) {
   if (!a.name || !a.key || a.items.length < 2 || !a.items.every(i => i.length === 4 && i.every(Boolean)) || /NaN|undefined/.test(JSON.stringify(a))) err(a.name, "易混對照有誤");
   a.uses.forEach(k => AIAP_USES[k] || err(a.name, "功用分類不存在", k));
 }
+// 簡稱:講解裡用到的都要在對照表裡(下面這些不是需要展開的簡稱)
+const abbrs = Object.values(AIAP_ABBR).flat(), known = new Set(abbrs.map(a => a[0]));
+const NOT_ABBR = new Set("ID GB MB II III IV XX QK WQ GD LM DP SNE CAM SKILL GET POST PUT HTTP HTML URL XML USB SDK IT ISO CIFAR PyTorch LeNet MLflow KFold ToTensor KNeighborsClassifier SHapley F1 L1 L2 GBM PPV BLEU".split(" "));
+if (known.size !== abbrs.length) err("簡稱", "對照表有重複");
+for (const a of abbrs) a.slice(0, 4).every(Boolean) && a.length >= 4 || err(a[0], "簡稱欄位不齊");
+const ourText = JSON.stringify([AIAP_BASICS, AIAP_NOTES, AIAP_QUESTIONS, AIAP_MAPS, AIAP_TERMS, AIAP_TERM_PLAIN, AIAP_TERM_FLOWS, AIAP_SMALL_TERMS, AIAP_CHARTS, AIAP_USES, AIAP_ALIKE, AIAP_EVOLVE, AIAP_MEETING]).replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ");
+for (const m of new Set(ourText.match(/(?<![A-Za-z0-9_-])(?:[A-Z][a-z]?[A-Z][A-Za-z]*|[A-Z]{2,}\d*|[a-z]+[A-Z]{2,}[a-z]*)(?![A-Za-z0-9_-])/g))) known.has(m) || NOT_ABBR.has(m) || err(m, "簡稱沒有收進對照表");
+
 // 演進路線:欄位齊全、題號與名詞存在
 const termNames = new Set(Object.values(AIAP_TERMS).flatMap(g => g.items.map(i => i[0])));
 for (const [k, l] of Object.entries(AIAP_EVOLVE)) {

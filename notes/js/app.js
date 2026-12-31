@@ -1,5 +1,5 @@
 /* 路由、側欄資料夾、分頁與三種內容的渲染。
- * 網址:#basic/<id>(基礎觀念) #2-3-43(考題) #map/<id>(圖解) #code/<id>(程式碼) #terms(名詞速查表) #term/<分類>(名詞小抄) #chart/<分類>(看圖判讀) #uses(依功用找) #use/<功用> #alike(長得很像但不同) #evolves(演進路線) #evolve/<路線> #tag/<觀念>(同觀念考題) #practice(刷題)
+ * 網址:#basic/<id>(基礎觀念) #2-3-43(考題) #map/<id>(圖解) #code/<id>(程式碼) #terms(名詞速查表) #abbr(簡稱對照表) #term/<分類>(名詞小抄) #chart/<分類>(看圖判讀) #uses(依功用找) #use/<功用> #alike(長得很像但不同) #evolves(演進路線) #evolve/<路線> #tag/<觀念>(同觀念考題) #practice(刷題)
  * 程式碼區塊的渲染沿用 RustLesson 樣板 quiz.js 的做法。 */
 const App = (() => {
   /* 題庫 bank.js + 解析 notes-*.js 合併成題目;questions.js 的 5 題完整版優先 */
@@ -190,6 +190,36 @@ const App = (() => {
       }
       if (out.length) node.replaceWith(...out, text.slice(from));
     });
+    addFullNames();
+  }
+
+  /* 簡稱第一次出現時補全名,規則和 addEnglish 相同;標題和流程小格不補,免得太擠 */
+  const ABBR = new Map(Object.values(AIAP_ABBR).flat().map(a => [a[0], a]));
+  const abbrRe = new RegExp(`(?<![A-Za-z0-9_-])(?:${[...ABBR.keys()].sort((a, b) => b.length - a.length).join("|")})(?![A-Za-z0-9_-])`, "g");
+  const fullIn = text => [...new Set(text.match(abbrRe) || [])].map(k => ABBR.get(k));
+  const plain = s => s.toLowerCase().replace(/[\s–-]+/g, "");
+  function addFullNames() {
+    const walker = document.createTreeWalker($("content"), NodeFilter.SHOW_TEXT), nodes = [], seen = new Map();
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(node => {
+      const box = node.parentElement, text = node.data;
+      if (box.closest(EN_SKIP + ", h2, summary, .dg-row, .full-names, .en, .no-full") || (box.closest("pre") && !box.closest(".note-content"))) return;
+      const scope = box.closest(".term, .chart-card") || $("content");
+      if (!seen.has(scope)) seen.set(scope, new Set(scope.matches(".term") ? [...scope.querySelectorAll(".full-names b")].map(b => b.textContent) : []));
+      const done = seen.get(scope), near = plain(box.textContent), out = [];
+      let from = 0;
+      for (const m of text.matchAll(abbrRe)) {
+        const [k, en, zh, , show] = ABBR.get(m[0]);
+        if (show === false || done.has(k)) continue;
+        done.add(k);
+        if (near.includes(plain(en))) continue;
+        const end = m.index + k.length + (/^ ?散度/.exec(text.slice(m.index + k.length)) || [""])[0].length;
+        const tag = document.createElement("span");
+        tag.className = "en"; tag.textContent = `(${en}${near.includes(plain(zh)) || zh.includes(k) ? "" : "," + zh})`;
+        out.push(text.slice(from, end), tag); from = end;
+      }
+      if (out.length) node.replaceWith(...out, text.slice(from));
+    });
   }
 
   /* ---------- 基礎觀念 ---------- */
@@ -212,10 +242,11 @@ const App = (() => {
   }
 
   /* ---------- 名詞小抄 ---------- */
-  const termBody = t => `<p class="term-what"><b>遇到的問題</b>${esc(t.problem)}</p><p class="term-what"><b>它怎麼做</b>${esc(t.what)}</p><div class="diagram">${t.art}<div class="dg-row">${t.flow.map((s, i) => `<span>${i + 1}. ${esc(s)}</span>`).join("<i>→</i>")}</div></div><p class="term-key">記住:${esc(t.remember)}</p>` +
+  const fullNames = t => { const list = fullIn(t.name).filter(a => a[4] !== false && !plain(t.name).includes(plain(a[1]))); return list.length ? `<p class="full-names">${list.map(a => `<span><b>${esc(a[0])}</b> = ${esc(a[1])},${esc(a[2])}</span>`).join("")}</p>` : ""; };
+  const termBody = t => fullNames(t) + `<p class="term-what"><b>遇到的問題</b>${esc(t.problem)}</p><p class="term-what"><b>它怎麼做</b>${esc(t.what)}</p><div class="diagram">${t.art}<div class="dg-row">${t.flow.map((s, i) => `<span>${i + 1}. ${esc(s)}</span>`).join("<i>→</i>")}</div></div><p class="term-key">記住:${esc(t.remember)}</p>` +
     `<details class="think"><summary>什麼時候用、別搞混${t.code ? "、程式碼" : ""}</summary><dl class="points"><dt>什麼時候用</dt><dd>${esc(t.use)}</dd><dt>別搞混</dt><dd>${esc(t.mix)}</dd></dl>` +
     (t.code ? `<div class="wt-label">最短用法</div>${plainCode(t.code)}` : "") + `</details>`;
-  const termRow = t => `<details class="think term" data-term="${esc((t.name + t.problem + t.remember + t.what + t.use).toLowerCase())}"><summary>${esc(t.name)}<small>${esc(t.remember)}</small></summary>${termBody(t)}`;
+  const termRow = t => `<details class="think term" data-term="${esc((t.name + fullIn(t.name).map(a => a[1] + a[2]).join("") + t.problem + t.remember + t.what + t.use).toLowerCase())}"><summary>${esc(t.name)}<small>${esc(t.remember)}</small></summary>${termBody(t)}`;
 
   /* 速查表:全部名詞一行一句,可搜尋 */
   function renderTermIndex() {
@@ -228,6 +259,21 @@ const App = (() => {
       document.querySelectorAll("[data-term]").forEach(d => { d.hidden = !d.dataset.term.includes(key); });
       document.querySelectorAll("[data-group]").forEach(g => { g.hidden = !g.querySelector("[data-term]:not([hidden])"); });
       $("term-none").hidden = !!document.querySelector("[data-term]:not([hidden])");
+    };
+  }
+  /* 簡稱對照表:簡稱 ↔ 全名,可搜尋 */
+  const abbrQs = a => { const re = new RegExp(`(?<![A-Za-z0-9_-])${a[0]}(?![A-Za-z0-9_-])`), en = plain(a[1]), zh = plain(a[2]); return qText.map(([id, t]) => [id, re.test(t), plain(t)]).filter(([, short, t]) => short || t.includes(en) || t.includes(zh)).map(([id, short]) => [id, short]); };
+  function renderAbbr() {
+    const row = a => { const qs = abbrQs(a); return `<div data-abbr="${esc((a.slice(0, 4).join(" ") + " " + plain(a[1])).toLowerCase())}"><dt>${esc(a[0])}</dt><dd><b>${esc(a[1])}</b><span>${esc(a[2])}</span><small>${esc(a[3])}</small>${qs.length ? `<details class="think"><summary>${qs.length} 題出現過${qs.every(q => !q[1]) ? "(只寫全名)" : qs.some(q => !q[1]) ? "(有些只寫全名)" : ""}</summary>${qTags(qs.map(q => q[0]))}</details>` : ""}</dd></div>`; };
+    $("content").innerHTML = `<div class="lesson-header"><h1>簡稱對照表</h1><div class="lesson-goal">考題有時只寫全名,有時只寫簡稱,兩種都要認得。共 ${ABBR.size} 個。</div></div>` +
+      `<input id="term-search" type="search" placeholder="輸入簡稱、英文或中文,例如 JS、Jensen、散度" aria-label="搜尋簡稱"><p id="term-none" hidden>找不到,換個寫法試試。</p>` +
+      Object.entries(AIAP_ABBR).map(([g, list]) => `<div class="question-card" data-group>${section(esc(g), `<dl class="abbr">${list.map(row).join("")}</dl>`)}</div>`).join("") +
+      `<div class="question-card" data-group>${section("同一件事,不同叫法", `<dl class="abbr">${AIAP_ALIAS.map(([a, b, tip]) => `<div data-abbr="${esc((a + b).toLowerCase())}"><dt>${esc(a)}</dt><dd><b>${esc(b)}</b><small>${esc(tip)}</small></dd></div>`).join("")}</dl>`)}</div>`;
+    $("term-search").oninput = e => {
+      const key = e.target.value.trim().toLowerCase();
+      document.querySelectorAll("[data-abbr]").forEach(d => { d.hidden = !d.dataset.abbr.includes(key); });
+      document.querySelectorAll("[data-group]").forEach(g => { g.hidden = !g.querySelector("[data-abbr]:not([hidden])"); });
+      $("term-none").hidden = !!document.querySelector("[data-abbr]:not([hidden])");
     };
   }
   function renderTerms(group) {
@@ -471,6 +517,7 @@ const App = (() => {
       card("#evolves", "演進路線/", "從決策樹到 XGBoost、從 CNN 到 ViT:每個方法解決了前一個的什麼問題") +
       card("#basic/" + Object.keys(BASICS)[0], "基礎觀念/", "一篇一個觀念,看不懂考題時先從這裡開始") +
       card("#terms", "名詞小抄/", "KNN、GNN、fit_transform……是什麼、何時用、別跟誰搞混") +
+      card("#abbr", "簡稱對照表", "KL、JS、PSI……簡稱、英文全名、中文名稱一次對照") +
       card("#chart/start", "看圖判讀/", "各種圖表的正常、異常長相,代表什麼、怎麼調") +
       card("#2-3-43", "考題檢討/", "先作答,再看線索與每個選項的解析") +
       card("#map/model-diagnosis", "情境圖解/", "從遇到的問題一路走到做法和考題") +
@@ -531,7 +578,7 @@ const App = (() => {
       folder("use", "依功用找", 0, Object.keys(USES).length, file("uses", "md", "總覽", 0, active) + file("alike", "flow", "長得很像,但不同", 0, active) + Object.keys(USES).map(k => file("use/" + k, "md", USES[k].title, 0, active)).join("")) +
       folder("evolve", "演進路線", 0, Object.keys(EVOLVE).length, file("evolves", "flow", "全貌", 0, active) + Object.keys(EVOLVE).map(k => file("evolve/" + k, "flow", EVOLVE[k].title, 0, active)).join("")) +
       folder("basic", "基礎觀念", 0, Object.keys(BASICS).length, Object.keys(BASICS).map((k, i) => file("basic/" + k, "md", `${i + 1} ${BASICS[k].title}`, 0, active, tick(answers["basic/" + k], BASICS[k].check.answer))).join("")) +
-      folder("term", "名詞小抄", 0, termList.length, file("terms", "md", "速查表(可搜尋)", 0, active) + Object.keys(TERMS).map(k => file("term/" + k, "md", TERMS[k].title, 0, active)).join("")) +
+      folder("term", "名詞小抄", 0, termList.length, file("terms", "md", "速查表(可搜尋)", 0, active) + file("abbr", "md", "簡稱對照表", 0, active) + Object.keys(TERMS).map(k => file("term/" + k, "md", TERMS[k].title, 0, active)).join("")) +
       folder("chart", "看圖判讀", 0, Object.values(CHARTS).reduce((n, g) => n + g.charts.length, 0), Object.keys(CHARTS).map(k => file("chart/" + k, "flow", CHARTS[k].title, 0, active)).join("")) +
       folder("exam", "考題檢討", 0, Object.keys(Q).length, exams) +
       folder("map", "情境圖解", 0, Object.keys(MAPS).length, Object.keys(MAPS).map(k => file("map/" + k, "flow", MAPS[k].title, 0, active)).join("")) +
@@ -578,6 +625,7 @@ const App = (() => {
     else if (kind === "evolve" && Object.hasOwn(EVOLVE, rest)) view = { ext: "flow", name: `${rest}.evolve`, path: ["演進路線", EVOLVE[rest].title], draw: () => renderEvolve(rest) };
     else if (hash === "alike") view = { ext: "flow", name: "長得很像.md", path: ["依功用找", "長得很像,但不同"], draw: renderAlike };
     else if (kind === "use" && Object.hasOwn(USES, rest)) view = { ext: "md", name: `${USES[rest].short}.md`, path: ["依功用找", USES[rest].title], draw: () => renderUse(rest) };
+    else if (hash === "abbr") view = { ext: "md", name: "簡稱對照表.md", path: ["名詞小抄", "簡稱對照表"], draw: renderAbbr };
     else if (hash === "terms") view = { ext: "md", name: "速查表.md", path: ["名詞小抄", "速查表"], draw: renderTermIndex };
     else if (kind === "term" && Object.hasOwn(TERMS, rest)) view = { ext: "md", name: `${rest}.md`, path: ["名詞小抄", TERMS[rest].title], draw: () => renderTerms(rest) };
     else if (kind === "chart" && Object.hasOwn(CHARTS, rest)) view = { ext: "flow", name: `${rest}.chart`, path: ["看圖判讀", CHARTS[rest].title], draw: () => renderChart(rest) };

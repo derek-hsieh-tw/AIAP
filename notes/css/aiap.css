@@ -113,6 +113,17 @@ button.option { width: 100%; background: none; color: inherit; text-align: left;
 
 .mini .hollow { fill: none; stroke: #808080; stroke-width: 1.5; }
 
+/* 簡稱與全名 */
+#content .clues .en { display: inline; margin: 0; padding: 0; }
+.full-names { margin: 0 0 10px; font-size: 13px; line-height: 1.7; color: #7f9fb5; }
+.full-names span { display: block; } .full-names b { color: #b5cea8; }
+.abbr { margin: 0; }
+.abbr > div { display: grid; grid-template-columns: 130px 1fr; gap: 2px 16px; padding: 10px 0; border-top: 1px dashed var(--vsc-border); }
+.abbr > div:first-child { border-top: 0; } .abbr > div[hidden] { display: none; }
+.abbr dt { color: #b5cea8; font-weight: 700; } .abbr dd { margin: 0; color: #989898; line-height: 1.7; overflow-wrap: anywhere; }
+.abbr dd b { color: #a8a8a8; font-weight: 600; margin-right: 12px; } .abbr dd small { display: block; font-size: 13px; }
+@media (max-width: 600px) { .abbr > div { grid-template-columns: 1fr; } .abbr dd b { display: block; } }
+
 /* 演進路線 */
 .nest div { border: 1px solid #606060; border-radius: 6px; padding: 10px 12px; margin-top: 8px; background: rgba(255, 255, 255, 0.025); line-height: 1.6; }
 .nest > div { margin-top: 0; }
