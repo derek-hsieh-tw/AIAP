@@ -33,36 +33,51 @@ const App = (() => {
   const store = s => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* 無法存就只在本次有效 */ } };
   let answers = load(); // 題目 id -> "A".."D",或 "?" 代表直接看答案
   const setAnswer = (id, v) => {
-    answers[id] = v; fresh.delete(id); store(answers); saveRun();
-    log[`${Date.now()}|${id}`] = v; storeLog();
+    fresh.delete(id); saveRun();
+    log[`${Math.max(Date.now(), clearedAt() + 1)}|${id}`] = v; storeLog(); rebuild(); // 時鐘較慢的裝置,也不能記在清除之前
     AIAP_SYNC.later();
   };
 
   /* 作答歷程:每次作答一筆,"時間|題目 id" -> 答案。同步時兩邊取聯集,每題以最後一次為準。
-   * 有歷程之前的舊答案沒有時間,記成 0。 */
+   * 有歷程之前的舊答案沒有時間,記成 0。
+   * "時間|clear" 是清除記號:這個時間以前的紀錄全部作廢。記號會跟著同步,別台裝置的舊紀錄才不會又合併回來。 */
   const LOG_KEY = "aiap.log.v1";
   let log = {};
   const cutLog = k => { const i = k.indexOf("|"); return [Number(k.slice(0, i)), k.slice(i + 1)]; };
+  const clearedAt = () => Math.max(0, ...Object.keys(log).map(cutLog).filter(([, id]) => id === "clear").map(([t]) => t));
+  const prune = () => { const c = clearedAt(); if (c) log = Object.fromEntries(Object.entries(log).filter(([k]) => cutLog(k)[0] > c || k === `${c}|clear`)); };
+  // 每題的答案 = 歷程裡最後一次
+  const rebuild = () => {
+    answers = {};
+    Object.entries(log).map(([k, v]) => [...cutLog(k), v]).sort((a, b) => a[0] - b[0]).forEach(([, id, v]) => { if (id !== "clear") answers[id] = v; });
+    store(answers);
+  };
   // 先併入別的分頁剛寫的紀錄再存,才不會互相蓋掉
-  const storeLog = () => { try { log = { ...cleanLog(JSON.parse(localStorage.getItem(LOG_KEY))), ...log }; localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch { /* 同上 */ } };
+  const storeLog = () => { try { log = { ...cleanLog(JSON.parse(localStorage.getItem(LOG_KEY))), ...log }; } catch { /* 當作沒有 */ } prune(); try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch { /* 同上 */ } };
   // 只收格式正確、題目存在的紀錄
   const cleanLog = o => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => {
     const [t, id] = cutLog(k);
-    return /^\d+\|/.test(k) && t < 1e14 && /^[A-E?]$/.test(v) && (Object.hasOwn(Q, id) || (id.startsWith("basic/") && Object.hasOwn(BASICS, id.slice(6))));
+    return /^\d+\|/.test(k) && t < 1e14 && /^[A-E?]$/.test(v) && (id === "clear" || Object.hasOwn(Q, id) || (id.startsWith("basic/") && Object.hasOwn(BASICS, id.slice(6))));
   }));
   try { log = cleanLog(JSON.parse(localStorage.getItem(LOG_KEY))); } catch { /* 當作沒有 */ }
   {
     const known = new Set(Object.keys(log).map(k => cutLog(k)[1]));
     Object.keys(answers).forEach(id => { if (!known.has(id)) log["0|" + id] = answers[id]; });
-    log = cleanLog(log); storeLog();
+    log = cleanLog(log); storeLog(); rebuild();
   }
   function mergeLog(cloud) {
     const before = JSON.stringify(answers);
     log = { ...log, ...cleanLog(cloud) };
-    Object.entries(log).map(([k, v]) => [...cutLog(k), v]).sort((a, b) => a[0] - b[0]).forEach(([, id, v]) => { answers[id] = v; });
-    store(answers); storeLog();
+    storeLog(); rebuild();
     if (JSON.stringify(answers) !== before) refresh();
     return log;
+  }
+  /* 清除所有作答紀錄:答案、歷程、進行中的刷題 */
+  function clearAll() {
+    const t = Math.max(Date.now(), ...Object.keys(log).map(k => cutLog(k)[0]));
+    log = { [`${t}|clear`]: "?" }; storeLog(); rebuild();
+    run = null; fresh = new Set(); saveRun();
+    AIAP_SYNC.sync();
   }
   // 每題錯過幾次(直接看答案也算)
   function wrongCounts() {
@@ -320,7 +335,7 @@ const App = (() => {
         section("基本流程", steps4(s.flow)) +
         (s.demo ? section("用小例子走一次", `<div class="exp-body">${esc(s.demo[0])}</div><div class="picks demo">${s.demo[1].map(([a, b]) => `<div><span class="see">${esc(a)}</span><span class="pick">${esc(b)}</span></div>`).join("")}</div><p class="evo-fix">所以:${esc(s.demo[2])}</p>`) : "") +
         `<div class="sec"><p><b>還剩什麼問題</b>${esc(s.left)}</p><p><b>現在還用嗎</b>${esc(s.now)}</p></div>` +
-        `<div class="sec">${s.q.length ? qTags(s.q) : `<p>目前這 200 題沒有直接考它。</p>`}${t ? `<p class="evo-term"><a href="#term/${t.group}">名詞小抄:${esc(t.name)}</a></p>` : ""}</div></div>`;
+        `<div class="sec">${s.q.length ? qTags(s.q) : `<p>目前這 ${Object.keys(Q).length} 題沒有直接考它。</p>`}${t ? `<p class="evo-term"><a href="#term/${t.group}">名詞小抄:${esc(t.name)}</a></p>` : ""}</div></div>`;
     };
     $("content").innerHTML = `<div class="lesson-header"><h1>${esc(l.title)}</h1><div class="lesson-goal">${esc(l.goal)}</div></div>` +
       `<div class="question-card evo-top">${section("一句話看完", `<div class="exp-body">${esc(l.sum)}</div>`)}` +
@@ -341,7 +356,7 @@ const App = (() => {
     `<div class="qtags">${a.uses.map(useTag).join("")}</div></div>`;
   function renderUses() {
     const groups = [...new Set(Object.values(USES).map(u => u.group))];
-    $("content").innerHTML = `<div class="lesson-header"><h1>依功用找</h1><div class="lesson-goal">不用背名詞。先想「我要做什麼」,再看條件選工具。200 題各有一個主要功用。</div></div>` +
+    $("content").innerHTML = `<div class="lesson-header"><h1>依功用找</h1><div class="lesson-goal">不用背名詞。先想「我要做什麼」,再看條件選工具。${Object.keys(Q).length} 題各有一個主要功用。</div></div>` +
       `<div class="starts"><a class="start" href="#alike"><b>長得很像,但不同</b><span>分群和分布、精確率和召回率……${AIAP_ALIKE.length} 組對照圖</span></a></div>` +
       groups.map(g => `<div class="question-card use-group">${section(esc(g), `<div class="starts">${Object.keys(USES).filter(k => USES[k].group === g).map(k => `<a class="start" href="#use/${k}"><b>${esc(USES[k].title)} · ${useMain(k).length} 題</b><span>${esc(USES[k].goal)}</span></a>`).join("")}</div>`)}</div>`).join("");
   }
@@ -472,6 +487,17 @@ const App = (() => {
   }
 
   /* ---------- 刷題 ---------- */
+  /* 清除作答紀錄:按兩次才會真的清 */
+  let cleared = false;
+  const clearCard = () => { const n = Object.keys(answers).length, msg = cleared ? "已清除。" : ""; cleared = false; return `<div class="question-card" id="clear-card">${section("清除作答紀錄", `<div class="exp-body" role="status">${n ? `目前有 ${n} 筆作答(含基礎觀念小測驗)。想從頭再練一次時使用。` : msg + "目前沒有作答紀錄。"}</div>`)}` +
+    (n ? `<div class="run-actions"><button class="btn" id="clear-ask">清除所有作答紀錄</button></div><div id="clear-sure" hidden><div class="exp-body warn-text">確定要清除嗎?${n} 筆答案、錯題次數和進行中的刷題都會刪除,不能復原。${AIAP_SYNC.state.uid ? "雲端和其他登入的裝置也會一起清除。" : "如果之後登入同步,雲端和其他裝置的舊紀錄也會一起清除。"}</div><div class="run-actions"><button class="btn danger" id="clear-yes">確定清除</button><button class="btn" id="clear-no">取消</button></div></div>` : "") + `</div>`; };
+  function bindClear() {
+    if (!$("clear-ask")) return;
+    const ask = on => { $("clear-sure").hidden = !on; $("clear-ask").hidden = on; (on ? $("clear-no") : $("clear-ask")).focus(); };
+    $("clear-ask").onclick = () => ask(true);
+    $("clear-no").onclick = () => ask(false);
+    $("clear-yes").onclick = () => { clearAll(); cleared = true; route(); $("clear-card").scrollIntoView({ block: "center" }); };
+  }
   function renderPractice() {
     const all = AIAP_PAPERS.flatMap(idsOf);
     const shuffled = () => {
@@ -503,7 +529,8 @@ const App = (() => {
     $("content").innerHTML = `<div class="lesson-header"><h1>刷題</h1><div class="lesson-goal">選一種開始,題目會當作沒做過;舊紀錄在你重新作答後才更新。</div></div>` + last +
       `<div class="starts">${modes.map((m, i) => `<button class="start" data-mode="${i}" ${m.n ? "" : "disabled"}><b>${m.name} · ${m.n} 題</b><span>${m.text}</span></button>`).join("")}</div>` +
       `<div class="question-card by-concept">${section("依觀念", many.length ? chips(many) : "")}` +
-      (once.length ? `<details class="think"><summary>只考過一次的觀念(${once.length})</summary>${chips(once)}</details>` : "") + `</div>`;
+      (once.length ? `<details class="think"><summary>只考過一次的觀念(${once.length})</summary>${chips(once)}</details>` : "") + `</div>` + clearCard();
+    bindClear();
     document.querySelectorAll("[data-mode]").forEach(b => { b.onclick = () => { const m = modes[b.dataset.mode]; startRun(m.name, m.make()); }; });
     document.querySelectorAll("[data-concept]").forEach(b => { b.onclick = () => startRun("#" + b.dataset.concept, count[b.dataset.concept]); });
     if (run) $("run-end").onclick = () => { endRun(); renderPractice(); };
@@ -597,6 +624,8 @@ const App = (() => {
   /* ---------- 分頁:保留開過的檔案,方便在圖和考題之間來回 ---------- */
   let tabs = [], reuseTab = null;
   function renderTabs(active) {
+    closeTabMenu();
+    $("tab-more").hidden = !tabs.length;
     $("tabbar").innerHTML = tabs.map(t => `<div class="tab ${t.hash === active ? "on" : ""}"><a href="#${t.hash}"><span class="file-icon ${t.ext}">●</span> ${esc(t.name)}</a><button class="tab-close" data-close="${t.hash}" aria-label="關閉 ${esc(t.name)}">×</button></div>`).join("");
     document.querySelectorAll("[data-close]").forEach(b => {
       b.onclick = () => {
@@ -609,6 +638,56 @@ const App = (() => {
     });
     const on = document.querySelector(".tab.on");
     if (on) on.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  // 只留 keep 這一個分頁;keep 是空字串就全部關掉,和關掉最後一個分頁一樣回到首頁
+  function keepOnlyTab(keep) {
+    tabs = tabs.filter(t => t.hash === keep);
+    if (keep === location.hash.slice(1)) renderTabs(keep);
+    else location.hash = keep;
+  }
+  let menuTab = "", menuFrom = null;   // 選單是針對哪個分頁、從哪裡打開的
+  function closeTabMenu() {
+    $("tab-menu").hidden = true;
+    $("tab-more").setAttribute("aria-expanded", "false");
+  }
+  function openTabMenu(hash, x, y, from) {
+    const menu = $("tab-menu");
+    menuTab = hash; menuFrom = from;
+    $("tab-close-others").disabled = tabs.length < 2 || !tabs.some(t => t.hash === hash);
+    menu.hidden = false;
+    if (from === $("tab-more")) x -= menu.offsetWidth;   // 從「⋯」打開時靠右對齊按鈕
+    menu.style.left = Math.max(4, Math.min(x, innerWidth - menu.offsetWidth - 4)) + "px";
+    menu.style.top = Math.max(4, Math.min(y, innerHeight - menu.offsetHeight - 4)) + "px";
+    $("tab-more").setAttribute("aria-expanded", String(from === $("tab-more")));
+    menu.querySelector("button:not(:disabled)").focus();
+  }
+  function startTabMenu() {
+    const menu = $("tab-menu"), more = $("tab-more");
+    more.onclick = () => {
+      if (!menu.hidden) return closeTabMenu();
+      const r = more.getBoundingClientRect();
+      openTabMenu(location.hash.slice(1), r.right, r.bottom, more);
+    };
+    $("tabbar").oncontextmenu = e => {
+      const tab = e.target.closest(".tab");
+      if (!tab) return;
+      e.preventDefault();
+      openTabMenu(tab.querySelector("[data-close]").dataset.close, e.clientX, e.clientY, tab.querySelector("a"));
+    };
+    $("tab-close-others").onclick = () => { keepOnlyTab(menuTab); more.focus(); };
+    $("tab-close-all").onclick = () => keepOnlyTab("");
+    menu.onkeydown = e => {
+      if (e.key === "Escape") { closeTabMenu(); menuFrom.focus(); }
+      else if (e.key === "Tab") closeTabMenu();
+      else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const items = [...menu.querySelectorAll("button:not(:disabled)")];
+        items[(items.indexOf(document.activeElement) + 1) % items.length].focus();   // 只有兩項,上下都是換到另一項
+      }
+    };
+    document.addEventListener("pointerdown", e => { if (!menu.contains(e.target) && !more.contains(e.target)) closeTabMenu(); });
+    window.addEventListener("resize", closeTabMenu);
   }
 
   function route() {
@@ -657,8 +736,9 @@ const App = (() => {
   document.addEventListener("DOMContentLoaded", () => {
     $("menu-toggle").onclick = () => document.body.classList.toggle("sidebar-open");
     $("backdrop").onclick = () => document.body.classList.remove("sidebar-open");
+    startTabMenu();
     window.addEventListener("hashchange", route);
-    AIAP_SYNC.start({ merge: mergeLog, onState: syncChanged });
+    AIAP_SYNC.start({ merge: mergeLog, clearedAt, onState: syncChanged });
     route();
   });
 })();

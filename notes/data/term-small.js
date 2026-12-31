@@ -49,7 +49,7 @@ window.AIAP_SMALL_TERMS = [
   ["Warmup(預熱)", "Warmup|warmup|預熱", "一開始用很小的學習率,再慢慢加大。"],
   ["正類與負類", "Positive Class|Negative Class|正類|負類|陽性", "正類是你想抓的那種(詐欺、生病),不是「好」的意思。"],
   ["Ground Truth", "Ground Truth|真實框", "人工標好的正確答案。"],
-  ["裁剪門檻與高斯雜訊", "Clipping Threshold|Gaussian Noise|高斯雜訊", "DP-SGD 先限制每個人的影響力,再加隨機雜訊,讓人看不出誰在資料裡。"],
+  ["裁剪門檻與高斯雜訊", "Clipping Threshold|裁剪門檻", "DP-SGD 先限制每個人的影響力,再加隨機雜訊,讓人看不出誰在資料裡。"],
   ["漏判率 FNR", "False Negative Rate|FNR|漏判率", "真正有問題的人裡,被漏掉的比例,等於 1 - Recall。"],
   ["死神經元 Dying ReLU", "dead neurons|Dying ReLU|死神經元", "ReLU 一直輸出 0,梯度也是 0,這個神經元就學不動了。"],
   ["train_loader", "train_loader", "每次交出一批資料的東西。len(train_loader) 是幾批,len(train_loader.dataset) 是幾筆。"],

@@ -42,7 +42,7 @@ for (const a of AIAP_ALIKE) {
 }
 // 簡稱:講解裡用到的都要在對照表裡(下面這些不是需要展開的簡稱)
 const abbrs = Object.values(AIAP_ABBR).flat(), known = new Set(abbrs.map(a => a[0]));
-const NOT_ABBR = new Set("ID GB MB II III IV XX QK WQ GD LM DP SNE CAM SKILL GET POST PUT HTTP HTML URL XML USB SDK IT ISO CIFAR PyTorch LeNet MLflow KFold ToTensor KNeighborsClassifier SHapley F1 L1 L2 GBM PPV BLEU".split(" "));
+const NOT_ABBR = new Set("ID GB MB II III IV XX QK WQ GD LM DP SNE CAM SKILL GET POST PUT HTTP HTML URL XML USB SDK IT ISO CIFAR PyTorch LeNet MLflow KFold ToTensor KNeighborsClassifier SHapley F1 L1 L2 GBM PPV BLEU VGG16 RMSProp".split(" "));
 if (known.size !== abbrs.length) err("簡稱", "對照表有重複");
 for (const a of abbrs) a.slice(0, 4).every(Boolean) && a.length >= 4 || err(a[0], "簡稱欄位不齊");
 const ourText = JSON.stringify([AIAP_BASICS, AIAP_NOTES, AIAP_QUESTIONS, AIAP_MAPS, AIAP_TERMS, AIAP_TERM_PLAIN, AIAP_TERM_FLOWS, AIAP_SMALL_TERMS, AIAP_CHARTS, AIAP_USES, AIAP_ALIKE, AIAP_EVOLVE, AIAP_MEETING]).replace(/<svg[\s\S]*?<\/svg>/g, " ").replace(/<[^>]+>/g, " ");
@@ -80,5 +80,5 @@ for (const m of [AIAP_TERM_FLOWS, AIAP_TERM_ART, AIAP_TERM_CODE, AIAP_TERM_PLAIN
 for (const n of Object.keys(AIAP_TERM_IDS)) names.has(n) || err(n, "AIAP_TERM_IDS 名稱不存在");
 for (const [n, p, t] of AIAP_SMALL_TERMS) if (!t || !Object.values(AIAP_BANK).some(q => new RegExp(`(?<![A-Za-z0-9_])(?:${p})`).test([q.context, q.stem, q.code, ...Object.values(q.options)].join("\n")))) err(n, "小詞沒有考題用到");
 console.log(`小詞 ${AIAP_SMALL_TERMS.length} 個,名詞 ${names.size} 個`);
-console.log(`解析 ${new Set([...Object.keys(AIAP_NOTES), ...Object.keys(AIAP_QUESTIONS)]).size}/200,錯誤 ${bad}`);
+console.log(`解析 ${new Set([...Object.keys(AIAP_NOTES), ...Object.keys(AIAP_QUESTIONS)]).size}/${Object.keys(AIAP_BANK).length},錯誤 ${bad}`);
 process.exitCode = bad ? 1 : 0;

@@ -1,6 +1,6 @@
 /* 作答同步(選用):Google 登入 + Cloud Firestore。
  * 沒登入時完全不載入 Google 的程式,作答只存在瀏覽器。
- * 雲端只有一份文件 users/{uid} = { log: { "時間|題目 id": 答案 } },不存姓名與 Email。
+ * 雲端只有一份文件 users/{uid} = { log: { "時間|題目 id": 答案, "時間|clear": 清除記號 } },不存姓名與 Email。
  * 下面的設定值本來就是公開的;資料靠 Firestore 規則保護,只有規則裡指定的帳號能讀寫。 */
 (() => {
   const CONFIG = {
@@ -50,8 +50,11 @@
       const cloud = (await F.getDoc(ref)).data()?.log || {};
       if (state.uid !== uid) return;
       const local = app.merge(cloud);
+      // 清除過:雲端還有更早的紀錄就整份換掉。同一瞬間別台剛上傳的不會不見,它下次同步會補傳
+      const at = k => Number(k.split("|")[0]), cut = app.clearedAt(), old = k => cut > 0 && at(k) <= cut && k !== `${cut}|clear`; // 沒清除過就沒有舊紀錄
       const missing = Object.fromEntries(Object.entries(local).filter(([k]) => !Object.hasOwn(cloud, k)));
-      if (Object.keys(missing).length) await F.setDoc(ref, { log: missing }, { merge: true });
+      if (Object.keys(cloud).some(old)) await F.setDoc(ref, { log: Object.fromEntries(Object.entries({ ...cloud, ...local }).filter(([k]) => !old(k))) });
+      else if (Object.keys(missing).length) await F.setDoc(ref, { log: missing }, { merge: true });
       if (state.uid !== uid) return;
       state.time = Date.now(); set("ok");
     } catch (e) {

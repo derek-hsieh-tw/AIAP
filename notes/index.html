@@ -82,7 +82,14 @@
     </div>
 
     <div id="editor">
-      <div id="tabbar"></div>
+      <div class="tab-row">
+        <div id="tabbar"></div>
+        <button id="tab-more" aria-label="分頁選單:關閉多個分頁" title="關閉多個分頁" aria-haspopup="menu" aria-expanded="false" aria-controls="tab-menu" hidden>⋯</button>
+      </div>
+      <div id="tab-menu" role="menu" aria-label="分頁選單" hidden>
+        <button role="menuitem" tabindex="-1" id="tab-close-others">關閉其他分頁</button>
+        <button role="menuitem" tabindex="-1" id="tab-close-all">全部關閉</button>
+      </div>
       <div id="breadcrumb"></div>
       <div id="editor-body">
         <!-- 裝飾用的假「尋找及取代」面板(js/find-widget.js),預設收起以免擋住題目
@@ -266,6 +273,9 @@
   <script src="./data/basics.js"></script>
   <script src="./data/questions.js"></script>
   <script src="./data/bank.js"></script>
+  <script src="./data/bank-114.js"></script>
+  <script src="./data/notes-114-1.js"></script>
+  <script src="./data/notes-114-3.js"></script>
   <script src="./data/notes-1-1a.js"></script>
   <script src="./data/notes-1-1b.js"></script>
   <script src="./data/notes-1-3.js"></script>
@@ -278,6 +288,7 @@
   <script src="./data/term-plain.js"></script>
   <script src="./data/terms-more.js"></script>
   <script src="./data/term-small.js"></script>
+  <script src="./data/terms-114.js"></script>
   <script src="./data/english.js"></script>
   <script src="./data/abbr.js"></script>
   <script src="./data/charts.js"></script>
@@ -285,6 +296,8 @@
   <script src="./data/evolve.js"></script>
   <script src="./data/meeting-1.js"></script>
   <script src="./data/meeting-2.js"></script>
+  <script src="./data/meeting-3.js"></script>
+  <script src="./data/tags-114.js"></script>
   <script src="./js/minimap.js"></script>
   <script src="./js/find-widget.js"></script>
   <script src="./js/vs-header.js"></script>

@@ -163,6 +163,7 @@ window.AIAP_MAPS = {
       { label: "要", node: { ask: "需要準確的輪廓嗎?", branches: [
         { label: "不用,框起來就好", node: { result: "物件偵測", tone: "warn", why: "用方框標出位置和類別。", fix: "圖太大時,重疊切塊後再合併去重。", questions: ["1-1-10", "2-1-6"] } },
         { label: "要,而且每一個要分開", node: { result: "實例分割", tone: "warn", why: "可以計數,也可以量面積。", fix: "語義分割會把相連的同類物體黏在一起。", questions: ["2-1-5"] } },
+        { label: "要,道路這類背景也要標", node: { result: "全景分割", tone: "warn", why: "每個像素都有類別,同類的也會分開。", fix: "等於語義分割加實例分割,標註成本最高。", questions: ["114-1-34"] } },
       ] } },
     ] },
   },

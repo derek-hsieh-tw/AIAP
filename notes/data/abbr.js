@@ -10,7 +10,9 @@ window.AIAP_ABBR = {
     ["IQR", "Interquartile Range", "四分位距", "中間 50% 資料的範圍,用來抓離群值"],
     ["VIF", "Variance Inflation Factor", "變異數膨脹因子", "檢查欄位彼此是不是太像"],
     ["MNAR", "Missing Not At Random", "非隨機缺失", "有沒有填,和答案本身有關"],
-    ["OLS", "Ordinary Least Squares", "普通最小平方法", "線性迴歸找權重的方法"]],
+    ["OLS", "Ordinary Least Squares", "普通最小平方法", "線性迴歸找權重的方法"],
+    ["ACF", "Autocorrelation Function", "自相關函數", "看今天的數字和前幾天有沒有關係"],
+    ["IV", "Information Value", "資訊值", "看一個欄位能不能分出好客戶和壞客戶", false]],
   "分類與排序指標": [
     ["TP", "True Positive", "真陽性", "說有,真的有"], ["FP", "False Positive", "偽陽性", "說有,其實沒有(誤報)"],
     ["TN", "True Negative", "真陰性", "說沒有,真的沒有"], ["FN", "False Negative", "偽陰性", "說沒有,其實有(漏抓)"],
@@ -41,6 +43,8 @@ window.AIAP_ABBR = {
     ["UMAP", "Uniform Manifold Approximation and Projection", "均勻流形近似與投影", "和 t-SNE 類似的畫圖方法"],
     ["SMOTE", "Synthetic Minority Over-sampling Technique", "合成少數類過採樣", "在少數類別之間造出新資料"],
     ["ARIMA", "Autoregressive Integrated Moving Average", "自迴歸整合移動平均", "用過去值預測時間序列"],
+    ["SARIMA", "Seasonal ARIMA", "季節性 ARIMA", "ARIMA 再加上固定週期,例如每年或每週"],
+    ["LASSO", "Least Absolute Shrinkage and Selection Operator", "L1 正則化的線性迴歸", "會把沒用的欄位係數變成 0;也寫成 Lasso"],
     ["CV", "Cross-Validation", "交叉驗證", "輪流當考題,分數取平均"]],
   "神經網路與影像": [
     ["MLP", "Multilayer Perceptron", "多層感知器", "最基本的全連接神經網路"], ["DNN", "Deep Neural Network", "深度神經網路", "層數很多的神經網路"],
@@ -49,6 +53,9 @@ window.AIAP_ABBR = {
     ["YOLO", "You Only Look Once", "一次看完的物件偵測", "看一次就輸出所有框"], ["ViT", "Vision Transformer", "視覺 Transformer", "把圖切塊,交給 Transformer"],
     ["RNN", "Recurrent Neural Network", "循環神經網路", "照順序讀,帶著記憶"], ["BiRNN", "Bidirectional Recurrent Neural Network", "雙向循環神經網路", "前後各讀一次"], ["LSTM", "Long Short-Term Memory", "長短期記憶網路", "用門決定記住或忘掉"],
     ["GNN", "Graph Neural Network", "圖神經網路", "看誰和誰有關係"], ["GAN", "Generative Adversarial Network", "生成對抗網路", "一個造假、一個抓假"],
+    ["WGAN", "Wasserstein GAN", "Wasserstein 生成對抗網路", "換一種算距離的損失,GAN 比較穩、種類比較多"],
+    ["VAE", "Variational Autoencoder", "變分自編碼器", "壓成重點再還原,可以產生新資料"],
+    ["CFG", "Classifier-Free Guidance", "無分類器引導", "生成圖片時,要多聽提示詞的話"],
     ["DDPM", "Denoising Diffusion Probabilistic Models", "去噪擴散機率模型", "擴散模型的代表做法"],
     ["OCR", "Optical Character Recognition", "光學字元辨識", "把圖片裡的字讀出來"], ["AOI", "Automated Optical Inspection", "自動光學檢測", "用相機檢查產品瑕疵"],
     ["Grad-CAM", "Gradient-weighted Class Activation Mapping", "梯度加權類別激活圖", "用熱區顯示模型在看哪裡"]],
@@ -59,6 +66,7 @@ window.AIAP_ABBR = {
     ["NaN", "Not a Number", "不是數字", "計算壞掉時出現的值"], ["RL", "Reinforcement Learning", "強化學習", "做對給獎勵,自己試出來"]],
   "文字與大型語言模型": [
     ["NLP", "Natural Language Processing", "自然語言處理", "讓電腦處理文字"], ["NLU", "Natural Language Understanding", "自然語言理解", "弄懂使用者想做什麼"], ["POS", "Part-of-Speech", "詞性", "名詞、動詞這些分類"],
+    ["NER", "Named Entity Recognition", "命名實體辨識", "從文章找出人名、公司、金額"],
     ["TF-IDF", "Term Frequency–Inverse Document Frequency", "詞頻-逆文件頻率", "這份常出現、別份少見,就高分"], ["TF", "Term Frequency", "詞頻", "這個詞在文件出現幾次"], ["IDF", "Inverse Document Frequency", "逆文件頻率", "越多文件有它,分數越低"],
     ["CBOW", "Continuous Bag of Words", "連續詞袋模型", "給周圍的詞,猜中間"], ["BERT", "Bidirectional Encoder Representations from Transformers", "雙向編碼器模型", "前後文都看,擅長理解"], ["GPT", "Generative Pre-trained Transformer", "生成式預訓練 Transformer", "只看前面,猜下一個字"],
     ["MLM", "Masked Language Model", "遮蔽語言模型", "填空練習"], ["CLS", "Classification Token", "分類標記", "放在句首、代表整句的特殊符號"],
@@ -82,7 +90,9 @@ window.AIAP_ABBR = {
     ["FLOPs", "Floating Point Operations", "浮點運算次數", "計算量有多大"], ["VRAM", "Video Random Access Memory", "顯示記憶體", "GPU 的記憶體"], ["FP32", "32-bit Floating Point", "32 位元浮點數", "一個數字占 4 bytes"], ["INT8", "8-bit Integer", "8 位元整數", "一個數字占 1 byte"],
     ["CTR", "Click-Through Rate", "點擊率", "看到的人有多少會點"], ["CVR", "Conversion Rate", "轉換率", "點的人有多少會買"], ["CRM", "Customer Relationship Management", "客戶關係管理系統", "存客戶資料的系統"], ["ESG", "Environmental, Social, and Governance", "環境、社會與公司治理", "企業永續的三個面向"],
     ["REST", "Representational State Transfer", "REST 介面風格", "常見的 API 設計方式"],
-    ["GPU", "Graphics Processing Unit", "圖形處理器", "能同時做大量計算", false], ["CPU", "Central Processing Unit", "中央處理器", "電腦的主要計算晶片", false], ["API", "Application Programming Interface", "應用程式介面", "程式之間溝通的窗口", false], ["IoT", "Internet of Things", "物聯網", "會連網的設備和感測器", false], ["AI", "Artificial Intelligence", "人工智慧", "讓電腦做需要判斷的事", false], ["CT", "Computed Tomography", "電腦斷層", "醫院的斷層影像", false], ["JSON", "JavaScript Object Notation", "JSON 資料格式", "程式常用的文字格式", false], ["PCB", "Printed Circuit Board", "印刷電路板", "電子產品的電路板", false]],
+    ["GPU", "Graphics Processing Unit", "圖形處理器", "能同時做大量計算", false],
+    ["CUDA", "Compute Unified Device Architecture", "NVIDIA 的 GPU 運算平台", "讓程式能用 NVIDIA 顯示卡計算"], ["CPU", "Central Processing Unit", "中央處理器", "電腦的主要計算晶片", false], ["API", "Application Programming Interface", "應用程式介面", "程式之間溝通的窗口", false], ["IoT", "Internet of Things", "物聯網", "會連網的設備和感測器", false], ["AI", "Artificial Intelligence", "人工智慧", "讓電腦做需要判斷的事", false], ["CT", "Computed Tomography", "電腦斷層", "醫院的斷層影像", false], ["JSON", "JavaScript Object Notation", "JSON 資料格式", "程式常用的文字格式", false],
+    ["CSV", "Comma-Separated Values", "逗號分隔檔", "用逗號分欄的純文字表格", false], ["PCB", "Printed Circuit Board", "印刷電路板", "電子產品的電路板", false]],
 };
 /* 同一件事的不同叫法:[常見說法, 其他說法, 小提醒] */
 window.AIAP_ALIAS = [

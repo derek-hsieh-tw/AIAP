@@ -21,6 +21,16 @@ button { font: inherit; }
 .tab a { color: var(--vsc-fg-dim); text-decoration: none; white-space: nowrap; }
 .tab.on a { color: var(--vsc-fg); }
 .tab .tab-close { background: none; border: 0; cursor: pointer; padding: 4px; }
+/* 「⋯」固定在分頁列右邊,不跟著分頁捲動 */
+.tab-row { display: flex; flex-shrink: 0; min-width: 0; background: var(--vsc-tab-inactive-bg); }
+.tab-row #tabbar { flex: 1; min-width: 0; }
+#tab-more { flex-shrink: 0; width: 36px; background: none; border: 0; border-left: 1px solid var(--vsc-border); color: var(--vsc-fg); cursor: pointer; }
+#tab-more:hover, #tab-more[aria-expanded="true"] { background: var(--vsc-tab-active-bg); }
+#tab-menu { position: fixed; z-index: 80; min-width: 160px; padding: 4px 0; background: var(--vsc-tab-inactive-bg); border: 1px solid var(--vsc-border); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5); }
+#tab-menu button { display: block; width: 100%; padding: 7px 14px; background: none; border: 0; color: var(--vsc-fg); font-size: 13px; text-align: left; cursor: pointer; }
+#tab-menu button:not(:disabled):hover, #tab-menu button:focus { background: rgba(255, 255, 255, 0.08); }
+#tab-menu button:disabled { opacity: 0.4; cursor: default; }
+#tab-more[hidden], #tab-menu[hidden] { display: none; }
 
 /* 題目 */
 button.option { width: 100%; background: none; color: inherit; text-align: left; }
@@ -112,6 +122,12 @@ button.option { width: 100%; background: none; color: inherit; text-align: left;
 .mini .ln.ref { stroke: #808080; stroke-width: 1; stroke-dasharray: 4 3; }
 
 .mini .hollow { fill: none; stroke: #808080; stroke-width: 1.5; }
+
+/* 清除作答紀錄 */
+#clear-card { margin-top: 16px; }
+.warn-text { color: #ce9178; }
+.btn.danger { border: 1px solid var(--answer-red); color: var(--answer-red); }
+#clear-card [hidden] { display: none; }
 
 /* 簡稱與全名 */
 #content .clues .en { display: inline; margin: 0; padding: 0; }
@@ -263,6 +279,8 @@ button.qtag { background: none; cursor: pointer; }
   .tree-category, .tree-item { min-height: 44px; }
   #tabbar { height: 40px; }
   .tab .tab-close { min-width: 36px; min-height: 36px; }
+  #tab-more { width: 44px; }
+  #tab-menu button { min-height: 44px; font-size: 15px; }
   #content { overflow-x: hidden; overflow-wrap: anywhere; }
   .question-title { font-size: 16px; line-height: 1.75; }
   .option { min-height: 48px; padding: 10px 12px; }
